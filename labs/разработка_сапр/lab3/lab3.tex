@@ -1,0 +1,328 @@
+\documentclass[12pt,a4paper]{article}
+
+% --- Настройка языка и шрифтов для LuaLaTeX ---
+\usepackage{fontspec}
+\defaultfontfeatures{Ligatures=TeX,Scale=MatchLowercase}
+
+\setmainfont{Alice-Regular}[
+    Path=font/,
+    Extension=.ttf,
+    BoldFont = Alice-Regular,
+    ItalicFont = Alice-Regular,
+    BoldItalicFont = Alice-Regular,
+    BoldFeatures = {FakeBold=1.6},
+    ItalicFeatures = {FakeSlant=0.2},
+    BoldItalicFeatures = {FakeBold=1.6,FakeSlant=0.2}
+]
+
+\newfontfamily\cyrillicfont{Alice-Regular}[
+    Path=font/,
+    Extension=.ttf,
+    BoldFont = Alice-Regular,
+    ItalicFont = Alice-Regular,
+    BoldItalicFont = Alice-Regular,
+    BoldFeatures = {FakeBold=1.6},
+    ItalicFeatures = {FakeSlant=0.2},
+    BoldItalicFeatures = {FakeBold=1.6,FakeSlant=0.2}
+]
+
+\usepackage{polyglossia}
+\setmainlanguage{russian}
+\setsansfont{TeX Gyre Heros}
+\setmonofont{TeX Gyre Cursor}
+\AtBeginDocument{\renewcommand{\textnumero}{{\sffamily №}}}
+
+\usepackage{graphicx}                           % Графика
+\usepackage{amsmath, amsfonts, amssymb, amsthm} % Математика
+\usepackage{mathtools}
+\usepackage{chemfig}
+\usepackage[version=4,arrows=pgf-filled,
+            textfontname=sffamily,
+            mathfontname=mathsf]{mhchem}
+\usepackage[protrusion=false]{microtype}       % Микротипографика
+\usepackage{braket}                         % Braket нотация для квантовой механики
+\usepackage{unicode-math}                   % Современный пакет для математики в LuaLaTeX
+\usepackage{longtable}                      % Таблицы с разрывом страниц
+\usepackage{tikz}                           % Рисование
+\usepackage[europeanresistors]{circuitikz}  % Рисование электрических схем в европейском стиле
+\usepackage{listings}                       % Для отображения кода
+\usepackage{tabularx}                       % Для таблиц во всю ширину
+\usepackage{array}                          % Для расширенных возможностей таблиц
+\usepackage{float}                          % Для точного позиционирования фигур
+\usepackage{pgfplots}                          % Для построения графиков
+\usepackage{caption}                           % Для настройки подписей к рисункам и таблицам
+\usepackage{xfp}                               % Для вычислений в LaTeX
+\usepackage{luacode}                           % Для выполнения Lua-кода в документе    
+\pgfplotsset{compat=1.18}
+
+\usepackage[paper=a4paper,
+            top=20mm,
+            bottom=20mm,
+            left=10mm,
+            right=10mm,
+            footskip=0.4in 
+]{geometry}
+
+\usetikzlibrary{arrows.meta}
+
+% --- Колонтитулы ---
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\setlength{\headheight}{28pt}
+\addtolength{\topmargin}{-13pt}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\fancypagestyle{titlepage}{
+    \fancyhf{}
+    \renewcommand{\headrulewidth}{0pt}
+    \renewcommand{\footrulewidth}{0pt}
+    \fancyfoot[C]{Москва, 2026}
+}
+
+% --- Теоремы и окружения ---
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\renewcommand\lstlistingname{Листинг}
+
+\lstdefinelanguage{spice}{
+    alsoletter={.},
+    morecomment=[l]{*},
+    morecomment=[l]{;},
+    morekeywords={.DC, .dc, .TRAN, .tran, .AC, .ac, .OP, .op, .SAVE, .save, .PROBE, .probe, .END, .end, .PARAM, .param, .MODEL, .model, .SUBCKT, .subckt, .ENDS, .ends, .INCLUDE, .include, .LIB, .lib, .IC, .ic, .NODESET, .nodeset, .STEP, .step, .PRINT, .print, .PLOT, .plot},
+    sensitive=false
+}
+
+\lstdefinestyle{main}{
+    backgroundcolor=\color{gray!8},   
+    commentstyle=\color{green!50!black}\itshape,
+    keywordstyle=\color{blue!80!black}\bfseries,
+    numberstyle=\small\color{darkgray},
+    stringstyle=\rmfamily\color{orange!90!black},
+    basicstyle=\ttfamily\small,
+    breakatwhitespace=false,         
+    breaklines=true,                   
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=8pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=4,
+    frame=single,
+    framerule=0.5pt,
+    rulecolor=\color{gray!30},
+    captionpos=t
+}   
+
+\lstset{style=main}
+
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\renewcommand{\arraystretch}{1.25}
+ 
+\newcommand{\LabNumber}{3}
+\newcommand{\LabTitle}{Моделирование вольт-амперных характеристик\\ полупроводниковых элементов}
+\newcommand{\ShortLabTitle}{Моделирование ВАХ полупроводниковых элементов}
+\newcommand{\Discipline}{Разработка САПР}
+\newcommand{\VariantN}{1}
+
+\title{
+    Министерство науки и высшего образования 
+    
+    Российской Федерации
+    
+    Национальный исследовательский университет «МИЭТ»
+    
+    Институт интегральной электроники имени академика 
+    
+    К. А. Валиева
+
+    \vspace{2em}
+}
+\author{}
+\date{}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{fancy}
+
+\begin{center}
+\Large Отчёт по лабораторной работе \textnumero~$\LabNumber$ \\
+по дисциплине «\Discipline» \\
+«\LabTitle»
+\end{center}
+
+\vspace{12em}
+
+\begin{flushright}
+    Выполнил студент группы ЭН-$35$\\
+    Андреев И. А.\\
+    Вариант \textnumero~$\VariantN$\\
+    \vspace{1em}
+    Проверил преподаватель института ИнЭл\\
+    Щучкин Евгений Юрьевич
+\end{flushright}
+
+\cfoot{Москва 2026}
+
+\pagebreak
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\ShortLabTitle}
+\fancyhead[R]{\Discipline}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\begin{center}
+\Large\textbf{Лабораторная работа $\LabNumber$}
+\end{center}
+
+\textbf{Цель работы:} получить навыки моделирования вольт-амперных характеристик (ВАХ) полупроводниковых элементов (диода и транзисторов) в САПР Symica DE.
+
+\begin{center}
+\LARGE\textbf{\LabTitle}
+\end{center}
+
+% =========================================================================
+% 1. ВАХ ДИОДА
+% =========================================================================
+\section{ВАХ диода}
+
+Схема для снятия ВАХ диода приведена на рисунке~\ref{fig:task1_circuit}, полученная 
+характеристика~--- на рисунке~\ref{fig:task1_plot}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{image/task1_circuit.png}
+    \caption{Схема для снятия ВАХ диода: источник напряжения V$0$ и диод}
+    \label{fig:task1_circuit}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{image/task1_plot.png}
+    \caption{Вольт-амперная характеристика диода}
+    \label{fig:task1_plot}
+\end{figure}
+
+\textbf{Результат:} на ВАХ отчётливо виден излом около $0{,}7$~В: до этого 
+напряжения ток примерно равен нулю, затем резко нарастает.
+
+% =========================================================================
+% 2. ВХОДНАЯ ВАХ БИПОЛЯРНОГО ТРАНЗИСТОРА (СХЕМА С ОЭ)
+% =========================================================================
+\section{Входная ВАХ биполярного транзистора (схема с ОЭ)}
+
+Схема для снятия входной характеристики приведена на рисунке~\ref{fig:task2_circuit}, 
+полученная характеристика~--- на рисунке~\ref{fig:task2_plot}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{image/task2_circuit.png}
+    \caption{Схема для снятия входной ВАХ n-p-n транзистора в схеме с ОЭ}
+    \label{fig:task2_circuit}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{image/task2_plot.png}
+    \caption{Входная ВАХ биполярного транзистора: зависимость тока базы от напряжения база--эмиттер}
+    \label{fig:task2_plot}
+\end{figure}
+
+\textbf{Результат:} на графике наблюдается излом около 
+$0{,}56\text{--}0{,}6$~В; в точке начала изгиба ток базы составляет 
+единицы микроампер, далее экспоненциально нарастает.
+
+% =========================================================================
+% 3. СЕМЕЙСТВО ВЫХОДНЫХ ВАХ БИПОЛЯРНОГО ТРАНЗИСТОРА (СХЕМА С ОЭ)
+% =========================================================================
+\section{Семейство выходных ВАХ биполярного транзистора (схема с ОЭ)}
+
+Схема приведена на рисунке~\ref{fig:task3_circuit}, полученное семейство 
+характеристик~--- на рисунке~\ref{fig:task3_plot}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{image/task3_circuit.png}
+    \caption{Схема для снятия семейства выходных ВАХ n-p-n транзистора в схеме с ОЭ}
+    \label{fig:task3_circuit}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{image/task3_plot.png}
+    \caption{Семейство выходных ВАХ: зависимость тока коллектора от напряжения коллектор--эмиттер при разных токах базы}
+    \label{fig:task3_plot}
+\end{figure}
+
+\textbf{Результат:} получено $9$ кривых; с ростом тока базы ток коллектора монотонно возрастает (до $\approx 2{,}9$~мА при $80$~мкА). На каждой кривой видны крутой участок насыщения (до $0{,}3$~В) и пологий активный режим.
+
+% =========================================================================
+% 4. ПРОХОДНАЯ (ПЕРЕДАТОЧНАЯ) ВАХ N-КАНАЛЬНОГО МОП-ТРАНЗИСТОРА (СХЕМА С ОИ)
+% =========================================================================
+\section{Проходная (передаточная) ВАХ n-канального МОП-транзистора (схема с ОИ)}
+
+Схема приведена на рисунке~\ref{fig:task4_circuit}, полученная 
+характеристика~--- на рисунке~\ref{fig:task4_plot}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{image/task4_circuit.png}
+    \caption{Схема для снятия характеристик n-канального МОП-транзистора в схеме с ОИ}
+    \label{fig:task4_circuit}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{image/task4_plot.png}
+    \caption{Проходная ВАХ: зависимость тока стока от напряжения затвор--исток}
+    \label{fig:task4_plot}
+\end{figure}
+
+\textbf{Результат:} ток стока начинает расти при напряжении на затворе 
+около $0{,}4\text{--}0{,}5$~В, до этого значения он равен нулю (режим отсечки).
+
+% =========================================================================
+% 5. СЕМЕЙСТВО ВЫХОДНЫХ ВАХ N-КАНАЛЬНОГО МОП-ТРАНЗИСТОРА (СХЕМА С ОИ)
+% =========================================================================
+\section{Семейство выходных ВАХ n-канального МОП-транзистора (схема с ОИ)}
+
+Схема та же, что и на рисунке~\ref{fig:task4_circuit}. Полученное семейство 
+характеристик приведено на рисунке~\ref{fig:task5_plot}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{image/task5_plot.png}
+    \caption{Семейство выходных ВАХ: зависимость тока стока от напряжения сток--исток при разных напряжениях на затворе}
+    \label{fig:task5_plot}
+\end{figure}
+
+\textbf{Результат:} получено $5$ кривых; с ростом напряжения на затворе ток стока увеличивается (до $\approx 1{,}94$~мА). На характеристиках отчётливо различимы крутая линейная область и пологая область насыщения.
+
+% =========================================================================
+% 6. ВЫВОДЫ ПО РАБОТЕ
+% =========================================================================
+\section{Выводы по работе}
+
+В ходе работы в среде САПР Symica DE смоделированы вольт-амперные характеристики диода, биполярного ($n$-$p$-$n$) и МОП ($n$-канального) транзисторов. Снятые характеристики подтвердили пороговый характер отпирания кремниевого $p$-$n$-перехода ($\approx 0{,}6\text{--}0{,}7$~В) и канала МОП-транзистора ($\approx 0{,}45$~В), а также наглядно продемонстрировали, что биполярный транзистор управляется током базы, а полевой транзистор~--- напряжением на затворе.
+
+\end{document}

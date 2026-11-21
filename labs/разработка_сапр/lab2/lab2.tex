@@ -65,12 +65,6 @@
 
 \usetikzlibrary{arrows.meta}
 
-% Настройка формата подписей в соответствии с образцом (ГОСТ: «Рисунок 1 — ...»)
-\DeclareCaptionLabelFormat{fullfig}{Рисунок~#2}
-\DeclareCaptionLabelFormat{fulltab}{Таблица~#2}
-\captionsetup[figure]{labelformat=fullfig, labelsep=endash, justification=centering}
-\captionsetup[table]{labelformat=fulltab, labelsep=endash, justification=justified}
-
 % --- Колонтитулы ---
 \usepackage{fancyhdr}
 \pagestyle{fancy}
@@ -130,13 +124,7 @@
 
 \newcolumntype{C}{>{\centering\arraybackslash}X}
 \renewcommand{\arraystretch}{1.25}
-
-\begin{luacode*}
-    -- data = require("data")
-    -- include = require("include")
-    -- handle = require("handle")
-\end{luacode*}
-
+ 
 \newcommand{\VariantN}{1}
 \newcommand{\LabNumber}{2}
 \newcommand{\LabTitle}{Работа с графическим редактором схем и постпроцессором.\\
@@ -210,22 +198,14 @@
 
 \begin{figure}[H]
     \centering
-    \begin{tikzpicture}
-        \draw[dashed] (0,0) rectangle (10,6);
-        \node at (5,3) {\color{gray}вставьте снимок схемы из редактора Symica DE};
-    \end{tikzpicture}
-%   \includegraphics[width=0.7\textwidth]{task1_circuit.png}
+    \includegraphics[width=0.7\textwidth]{image/task1/circuit.png}
     \caption{Схема из источника напряжения $V_0$ и резистора $R_0$}
     \label{fig:task1_circuit}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \begin{tikzpicture}
-        \draw[dashed] (0,0) rectangle (10,6);
-        \node at (5,3) {\color{gray}вставьте снимок графика из SymProbe};
-    \end{tikzpicture}
-%   \includegraphics[width=0.7\textwidth]{task1_plot.png}
+    \includegraphics[width=\textwidth]{image/task1/plot.png}
     \caption{Ток через резистор $R_0$ при изменении напряжения источника от $0$ до $5$ В}
     \label{fig:task1_plot}
 \end{figure}
@@ -244,33 +224,21 @@
 
 \begin{figure}[H]
     \centering
-    \begin{tikzpicture}
-        \draw[dashed] (0,0) rectangle (10,6);
-        \node at (5,3) {\color{gray}вставьте снимок схемы из редактора Symica DE};
-    \end{tikzpicture}
-%   \includegraphics[width=0.7\textwidth]{task2_circuit.png}
+    \includegraphics[width=0.7\textwidth]{image/task2/circuit.png}
     \caption{КМОП-инвертор с ёмкостной нагрузкой}
     \label{fig:task2_circuit}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \begin{tikzpicture}
-        \draw[dashed] (0,0) rectangle (10,6);
-        \node at (5,3) {\color{gray}вставьте снимок графика из SymProbe};
-    \end{tikzpicture}
-%   \includegraphics[width=0.7\textwidth]{task2_plot_10pF.png}
+    \includegraphics[width=\textwidth]{image/task2/plot.png}
     \caption{Временная диаграмма работы инвертора при ёмкости $10$ пФ}
     \label{fig:task2_plot_10pF}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \begin{tikzpicture}
-        \draw[dashed] (0,0) rectangle (10,6);
-        \node at (5,3) {\color{gray}вставьте снимок графика из SymProbe};
-    \end{tikzpicture}
-%   \includegraphics[width=0.7\textwidth]{task2_plot_100pF.png}
+    \includegraphics[width=\textwidth]{image/task2/plot2.png}
     \caption{Временная диаграмма работы инвертора при ёмкости $100$ пФ}
     \label{fig:task2_plot_100pF}
 \end{figure}
@@ -281,15 +249,15 @@
         \hline
         Нагрузочная ёмкость & Задержка $t_{PLH}$, нс & Задержка $t_{PHL}$, нс \\
         \hline
-        $10$ пФ & & \\ \hline
-        $100$ пФ & & \\
+        $10$ пФ & $36.424$ & $20.922$ \\
+        $100$ пФ & $143.381$ & $85.508$ \\
         \hline
     \end{tabularx}
     \caption{Измеренные задержки переключения инвертора}
     \label{tab:task2_delays}
 \end{table}
 
-\textbf{Результат:} при увеличении ёмкости с $10$ до $100$ пФ задержка выросла примерно в~$\dots$ раз(а).
+\textbf{Результат:} при увеличении ёмкости с $10$ до $100$ пФ задержка выросла примерно в~$4$ раза.
 
 % =========================================================================
 % 3. ПРИМЕР 3
@@ -301,22 +269,14 @@
 
 \begin{figure}[H]
     \centering
-    \begin{tikzpicture}
-        \draw[dashed] (0,0) rectangle (10,6);
-        \node at (5,3) {\color{gray}вставьте снимок схемы из редактора Symica DE};
-    \end{tikzpicture}
-%   \includegraphics[width=0.7\textwidth]{task3_circuit.png}
+    \includegraphics[width=0.7\textwidth]{image/task3/circuit.png}
     \caption{Схема электрическая принципиальная элемента $2$-И-НЕ (NAND$2$)}
     \label{fig:task3_circuit}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \begin{tikzpicture}
-        \draw[dashed] (0,0) rectangle (10,6);
-        \node at (5,3) {\color{gray}вставьте снимок графика из SymProbe};
-    \end{tikzpicture}
-%   \includegraphics[width=0.7\textwidth]{task3_plot.png}
+    \includegraphics[width=\textwidth]{image/task3/plot.png}
     \caption{Временная диаграмма работы элемента $2$-И-НЕ (NAND$2$)}
     \label{fig:task3_plot}
 \end{figure}
@@ -327,10 +287,10 @@
         \hline
         Вход А & Вход В & Выход out по диаграмме \\
         \hline
-        0 & 0 & \\ \hline
-        0 & 1 & \\ \hline
-        1 & 0 & \\ \hline
-        1 & 1 & \\
+        $0$ & $0$ & $1$ \\ \hline
+        $0$ & $1$ & $1$ \\ \hline
+        $1$ & $0$ & $1$ \\ \hline
+        $1$ & $1$ & $0$ \\
         \hline
     \end{tabularx}
     \caption{Таблица истинности элемента $2$-И-НЕ по результатам моделирования}
@@ -355,7 +315,7 @@ $A=1$ и $B=1$.
         \hline
         $R_1$, кОм & $R_2$, кОм & Развёртка источника (START\dots STOP, STEP) & $V_{\text{out}}$ при $V_1 = \text{STOP}$, В & Ток в цепи, мА \\
         \hline
-        $1$ & $1$ & $0\dots 5$~В, $10$~мВ & & \\
+        $1$ & $1$ & $0\dots 5$~В, $10$~мВ & $2.5$ & $2.5$ \\
         \hline
     \end{tabularx}
     \caption{Вариант задания $1$ и результат моделирования}
@@ -364,27 +324,20 @@ $A=1$ и $B=1$.
 
 \begin{figure}[H]
     \centering
-    \begin{tikzpicture}
-        \draw[dashed] (0,0) rectangle (10,6);
-        \node at (5,3) {\color{gray}вставьте снимок схемы из редактора Symica DE};
-    \end{tikzpicture}
-%   \includegraphics[width=0.7\textwidth]{task4_circuit.png}
+    \includegraphics[width=0.7\textwidth]{image/task4/circuit.png}
     \caption{Схема резистивного делителя напряжения}
     \label{fig:task4_circuit}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \begin{tikzpicture}
-        \draw[dashed] (0,0) rectangle (10,6);
-        \node at (5,3) {\color{gray}вставьте снимок графика из SymProbe};
-    \end{tikzpicture}
-%   \includegraphics[width=0.7\textwidth]{task4_plot.png}
+    \includegraphics[width=\textwidth]{image/task4/plot.png}
     \caption{Ток и напряжения делителя при изменении напряжения источника}
     \label{fig:task4_plot}
 \end{figure}
 
-\textbf{Результат:} полученные значения $V_{\text{out}}$ и тока в цепи совпали со значениями по варианту.
+\textbf{Результат:} полученные значения $V_{\text{out}}$ и тока в цепи совпали 
+со значениями по варианту.
 
 % =========================================================================
 % 5. ЗАДАНИЕ 2
@@ -399,9 +352,9 @@ $A=1$ и $B=1$.
     \centering
     \begin{tabularx}{\textwidth}{|C|C|C|C|C|}
         \hline
-        Ёмкость $C_1$ по варианту & Целевая задержка, пс & Подобранное сопротивление $R$ & Измеренная задержка, пс & Отклонение, пс \\
+        Ёмкость $C_1$ & Целевая задержка, пс & Подобранное сопротивление $R$ & Измеренная задержка, пс & Отклонение, пс \\
         \hline
-        $1$ пФ & $400$ пс & & & \\
+        $1$ пФ & $400$ & $578$ Ом & $400.40$ & $0.40$ \\
         \hline
     \end{tabularx}
     \caption{Вариант задания 2 и результат подбора}
@@ -410,22 +363,14 @@ $A=1$ и $B=1$.
 
 \begin{figure}[H]
     \centering
-    \begin{tikzpicture}
-        \draw[dashed] (0,0) rectangle (10,6);
-        \node at (5,3) {\color{gray}вставьте снимок схемы из редактора Symica DE};
-    \end{tikzpicture}
-%   \includegraphics[width=0.7\textwidth]{task5_circuit.png}
+    \includegraphics[width=0.7\textwidth]{image/task5/circuit.png}
     \caption{Схема интегрирующей RC-цепи}
     \label{fig:task5_circuit}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \begin{tikzpicture}
-        \draw[dashed] (0,0) rectangle (10,6);
-        \node at (5,3) {\color{gray}вставьте снимок графика из SymProbe};
-    \end{tikzpicture}
-%   \includegraphics[width=0.7\textwidth]{task5_plot.png}
+    \includegraphics[width=\textwidth]{image/task5/plot1.png}
     \caption{Измерение задержки переключения по уровню $50\%$}
     \label{fig:task5_plot}
 \end{figure}
@@ -442,22 +387,14 @@ $A=1$ и $B=1$.
 
 \begin{figure}[H]
     \centering
-    \begin{tikzpicture}
-        \draw[dashed] (0,0) rectangle (10,6);
-        \node at (5,3) {\color{gray}вставьте снимок схемы из редактора Symica DE};
-    \end{tikzpicture}
-%   \includegraphics[width=0.7\textwidth]{task6_circuit.png}
+    \includegraphics[width=0.7\textwidth]{image/task6/circuit.png}
     \caption{Схема электрическая принципиальная элемента $2$-ИЛИ-НЕ (NOR$2$)}
     \label{fig:task6_circuit}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \begin{tikzpicture}
-        \draw[dashed] (0,0) rectangle (10,6);
-        \node at (5,3) {\color{gray}вставьте снимок графика из SymProbe};
-    \end{tikzpicture}
-%   \includegraphics[width=0.7\textwidth]{task6_plot.png}
+    \includegraphics[width=\textwidth]{image/task6/plot.png}
     \caption{Временная диаграмма работы элемента $2$-ИЛИ-НЕ (NOR$2$)}
     \label{fig:task6_plot}
 \end{figure}
@@ -468,10 +405,10 @@ $A=1$ и $B=1$.
         \hline
         Вход А & Вход В & Выход out по диаграмме \\
         \hline
-        0 & 0 & \\ \hline
-        0 & 1 & \\ \hline
-        1 & 0 & \\ \hline
-        1 & 1 & \\
+        $0$ & $0$ & $1$ \\ \hline
+        $0$ & $1$ & $0$ \\ \hline
+        $1$ & $0$ & $0$ \\ \hline
+        $1$ & $1$ & $0$ \\
         \hline
     \end{tabularx}
     \caption{Таблица истинности элемента $2$-ИЛИ-НЕ по результатам моделирования}

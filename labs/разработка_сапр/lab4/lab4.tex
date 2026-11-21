@@ -1,0 +1,332 @@
+\documentclass[12pt,a4paper]{article}
+
+% --- Настройка языка и шрифтов для LuaLaTeX ---
+\usepackage{fontspec}
+\defaultfontfeatures{Ligatures=TeX,Scale=MatchLowercase}
+
+\setmainfont{Alice-Regular}[
+    Path=font/,
+    Extension=.ttf,
+    BoldFont = Alice-Regular,
+    ItalicFont = Alice-Regular,
+    BoldItalicFont = Alice-Regular,
+    BoldFeatures = {FakeBold=1.6},
+    ItalicFeatures = {FakeSlant=0.2},
+    BoldItalicFeatures = {FakeBold=1.6,FakeSlant=0.2}
+]
+
+\newfontfamily\cyrillicfont{Alice-Regular}[
+    Path=font/,
+    Extension=.ttf,
+    BoldFont = Alice-Regular,
+    ItalicFont = Alice-Regular,
+    BoldItalicFont = Alice-Regular,
+    BoldFeatures = {FakeBold=1.6},
+    ItalicFeatures = {FakeSlant=0.2},
+    BoldItalicFeatures = {FakeBold=1.6,FakeSlant=0.2}
+]
+
+\usepackage{polyglossia}
+\setmainlanguage{russian}
+\setsansfont{TeX Gyre Heros}
+\setmonofont{TeX Gyre Cursor}
+\AtBeginDocument{\renewcommand{\textnumero}{{\sffamily №}}}
+
+\usepackage{graphicx}                           % Графика
+\usepackage{amsmath, amsfonts, amssymb, amsthm} % Математика
+\usepackage{mathtools}
+\usepackage{chemfig}
+\usepackage[version=4,arrows=pgf-filled,
+            textfontname=sffamily,
+            mathfontname=mathsf]{mhchem}
+\usepackage[protrusion=false]{microtype}       % Микротипографика
+\usepackage{braket}                         % Braket нотация для квантовой механики
+\usepackage{unicode-math}                   % Современный пакет для математики в LuaLaTeX
+\usepackage{longtable}                      % Таблицы с разрывом страниц
+\usepackage{tikz}                           % Рисование
+\usepackage[europeanresistors]{circuitikz}  % Рисование электрических схем в европейском стиле
+\usepackage{listings}                       % Для отображения кода
+\usepackage{tabularx}                       % Для таблиц во всю ширину
+\usepackage{array}                          % Для расширенных возможностей таблиц
+\usepackage{float}                          % Для точного позиционирования фигур
+\usepackage{pgfplots}                          % Для построения графиков
+\usepackage{caption}                           % Для настройки подписей к рисункам и таблицам
+\usepackage{xfp}                               % Для вычислений в LaTeX
+\usepackage{luacode}                           % Для выполнения Lua-кода в документе    
+\pgfplotsset{compat=1.18}
+
+\usepackage[paper=a4paper,
+            top=20mm,
+            bottom=20mm,
+            left=10mm,
+            right=10mm,
+            footskip=0.4in 
+]{geometry}
+
+\usetikzlibrary{arrows.meta}
+
+% --- Колонтитулы ---
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\setlength{\headheight}{28pt}
+\addtolength{\topmargin}{-13pt}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\fancypagestyle{titlepage}{
+    \fancyhf{}
+    \renewcommand{\headrulewidth}{0pt}
+    \renewcommand{\footrulewidth}{0pt}
+    \fancyfoot[C]{Москва, 2026}
+}
+
+% --- Теоремы и окружения ---
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\renewcommand\lstlistingname{Листинг}
+
+\lstdefinelanguage{spice}{
+    alsoletter={.},
+    morecomment=[l]{*},
+    morecomment=[l]{;},
+    morekeywords={.DC, .dc, .TRAN, .tran, .AC, .ac, .OP, .op, .SAVE, .save, .PROBE, .probe, .END, .end, .PARAM, .param, .MODEL, .model, .SUBCKT, .subckt, .ENDS, .ends, .INCLUDE, .include, .LIB, .lib, .IC, .ic, .NODESET, .nodeset, .STEP, .step, .PRINT, .print, .PLOT, .plot},
+    sensitive=false
+}
+
+\lstdefinestyle{main}{
+    backgroundcolor=\color{gray!8},   
+    commentstyle=\color{green!50!black}\itshape,
+    keywordstyle=\color{blue!80!black}\bfseries,
+    numberstyle=\small\color{darkgray},
+    stringstyle=\rmfamily\color{orange!90!black},
+    basicstyle=\ttfamily\small,
+    breakatwhitespace=false,         
+    breaklines=true,                   
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=8pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=4,
+    frame=single,
+    framerule=0.5pt,
+    rulecolor=\color{gray!30},
+    captionpos=t
+}   
+
+\lstset{style=main}
+
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\renewcommand{\arraystretch}{1.25}
+ 
+\newcommand{\LabNumber}{4}
+\newcommand{\LabTitle}{Проектирование цифровых схем на транзисторном уровне.\\ Иерархический подход к проектированию}
+\newcommand{\ShortLabTitle}{Проектирование цифровых схем на транзисторном уровне}
+\newcommand{\Discipline}{Разработка САПР}
+\newcommand{\VariantN}{1}
+
+\title{
+    Министерство науки и высшего образования 
+    
+    Российской Федерации
+    
+    Национальный исследовательский университет «МИЭТ»
+    
+    Институт интегральной электроники имени академика 
+    
+    К. А. Валиева
+
+    \vspace{2em}
+}
+\author{}
+\date{}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{fancy}
+
+\begin{center}
+\Large Отчёт по лабораторной работе \textnumero~$\LabNumber$ \\
+по дисциплине «\Discipline» \\
+«\LabTitle»
+\end{center}
+
+\vspace{12em}
+
+\begin{flushright}
+    Выполнил студент группы ЭН-$35$\\
+    Андреев И. А.\\
+    Вариант \textnumero~$\VariantN$\\
+    \vspace{1em}
+    Проверил преподаватель института ИнЭл\\
+    Щучкин Евгений Юрьевич
+\end{flushright}
+
+\cfoot{Москва 2026}
+
+\pagebreak
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\ShortLabTitle}
+\fancyhead[R]{\Discipline}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\begin{center}
+\Large\textbf{Лабораторная работа $\LabNumber$}
+\end{center}
+
+\textbf{Цель работы:} получить навыки проектирования цифровых схем на транзисторном уровне с применением иерархического подхода в САПР Symica DE.
+
+\begin{center}
+\LARGE\textbf{\LabTitle}
+\end{center}
+
+% =========================================================================
+% 1. ИНВЕРТОР КАК БИБЛИОТЕЧНЫЙ ЭЛЕМЕНТ
+% =========================================================================
+\section{Инвертор как библиотечный элемент}
+
+Схема инвертора с портами приведена на рисунке~\ref{fig:task1_circuit}, его условно-графическое обозначение~--- на рисунке~\ref{fig:task1_symbol}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{image/task1_circuit.png}
+    \caption{Схема КМОП-инвертора с портами in и out}
+    \label{fig:task1_circuit}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{image/task1_symbol.png}
+    \caption{Условно-графическое обозначение (УГО) инвертора}
+    \label{fig:task1_symbol}
+\end{figure}
+
+% =========================================================================
+% 2. КОЛЬЦЕВОЙ ГЕНЕРАТОР
+% =========================================================================
+\section{Кольцевой генератор}
+
+Схема генератора приведена на рисунке~\ref{fig:task2_circuit}, осциллограмма~--- на рисунке~\ref{fig:task2_plot}, измеренная частота~--- в таблице~\ref{tab:task2_freq}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{image/task2_circuit.png}
+    \caption{Кольцевой генератор на основе разработанных инверторов}
+    \label{fig:task2_circuit}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{image/task2_plot.png}
+    \caption{Осциллограмма работы генератора}
+    \label{fig:task2_plot}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \begin{tabularx}{\textwidth}{|C|C|C|}
+        \hline
+        Период $T$, нс & Частота $f = 1 / T$, МГц & Задержка инвертора $t = 1 / (2 \cdot N \cdot f)$, нс \\
+        \hline
+        $179.85$ & $0.0055602$ & $29.975$ \\
+        \hline
+    \end{tabularx}
+    \caption{Частота работы кольцевого генератора}
+    \label{tab:task2_freq}
+\end{table}
+
+\textbf{Результат:} частота генератора составляет $0.0055602$ МГц при напряжении 
+vdd $5$ В и $3$-ёх инверторах в цепи генератора. 
+
+% =========================================================================
+% 3. ЛОГИЧЕСКИЙ ВЕНТИЛЬ И ЕГО УГО
+% =========================================================================
+\section{Логический вентиль и его УГО}
+
+Схема разработанного вентиля приведена на рисунке~\ref{fig:task3_circuit}, его условно-графическое обозначение~--- на рисунке~\ref{fig:task3_symbol}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{image/task3_circuit.png}
+    \caption{Схема логического вентиля по варианту (NAND2 или NOR2)}
+    \label{fig:task3_circuit}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{image/task3_symbol.png}
+    \caption{Условно-графическое обозначение (УГО) вентиля}
+    \label{fig:task3_symbol}
+\end{figure}
+
+% =========================================================================
+% 4. RS-ТРИГГЕР
+% =========================================================================
+\section{RS-триггер}
+
+Схема триггера приведена на рисунке~\ref{fig:task4_circuit}, временная диаграмма его работы~--- на рисунке~\ref{fig:task4_plot}, снятая по ней таблица состояний~--- в таблице~\ref{tab:task4_states}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{image/task4_circuit.png}
+    \caption{RS-триггер из двух вентилей с перекрёстными связями}
+    \label{fig:task4_circuit}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{image/task4_plot.png}
+    \caption{Временная диаграмма работы RS-триггера}
+    \label{fig:task4_plot}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \begin{tabularx}{\textwidth}{|C|C|C|C|C|}
+        \hline
+        Вход $R$ & Вход $S$ & Выход $Q$ по диаграмме & Выход $\overline{Q}$ по диаграмме & Режим работы \\
+        \hline
+        $0$ & $0$ & $Q(t-1)$ & $\overline{Q}(t-1)$ & хранение \\ \hline
+        $0$ & $1$ & $1$ & $0$ & установка \\ \hline
+        $1$ & $0$ & $0$ & $1$ & сброс \\ \hline
+        $1$ & $1$ & $1$ & $1$ & запрет \\
+        \hline
+    \end{tabularx}
+    \caption{Состояния RS-триггера по результатам моделирования}
+    \label{tab:task4_states}
+\end{table}
+
+\textbf{Результат:} снятая диаграмма работы триггера совпала с таблицей состояний.
+
+% =========================================================================
+% 5. ВЫВОДЫ ПО РАБОТЕ
+% =========================================================================
+\section{Выводы по работе}
+
+В ходе выполнения работы были разработаны и протестированы кольцевой генератор 
+и RS-триггер. По результатам моделирования удалось измерить задержку инвертора и 
+частоту работы кольцевого генератора. Спроектирован эллемент nand2 и RS-триггер 
+на его основе. Временная диаграмма работы триггера совпала с таблицей состояний.
+
+\end{document}
