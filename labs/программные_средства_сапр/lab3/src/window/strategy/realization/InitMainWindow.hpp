@@ -88,6 +88,12 @@ inline WNDPROC InitMainWindow::get_window_protocol() {
             }
 
             break;
+        case WM_RBUTTONDOWN:
+            for (auto& hotkey : window->get_hot_key()) {
+                hotkey->execute(WM_RBUTTONDOWN, h_wnd, w_param, l_param);
+            }
+
+            break;
         case WM_PAINT: {
             HDC h_dc;
             PAINTSTRUCT ps;

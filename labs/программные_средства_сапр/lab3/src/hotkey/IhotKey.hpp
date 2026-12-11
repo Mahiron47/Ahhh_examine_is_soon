@@ -16,5 +16,6 @@ public:
 #include "hotkey/file_picker/FilePicker.hpp"
 #include "hotkey/zoom/Zoom.hpp"
 #include "hotkey/click/Click.hpp"
+#include "hotkey/plot_info/PlotInfo.hpp"
 
 #endif // I_HOT_KEY_HPP

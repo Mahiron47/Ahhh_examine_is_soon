@@ -26,7 +26,9 @@ int WINAPI WinMain(HINSTANCE h_instance, HINSTANCE, LPSTR, int n_cmd_show) {
                                                           .cell_count = 10 
                                                       }, RGB(187, 187, 187), true, new DotGrid(3)),
                                                       plot_manager,
-                                                      new Click(MK_LBUTTON, plot_manager)));
+                                                      new Click(MK_LBUTTON, plot_manager),
+                                                      new Click(MK_RBUTTON, plot_manager),
+                                                      new PlotInfoHotkey(plot_manager)));
 
     u32 counter = 0;
 

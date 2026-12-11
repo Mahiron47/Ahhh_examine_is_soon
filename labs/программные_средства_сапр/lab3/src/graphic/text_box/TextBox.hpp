@@ -21,6 +21,12 @@ public:
         return _text;
     }
 
+    bool contains(Point<u32> mouse_pos, const WindowExtentPackage& window_extent) {
+        const auto& position_extent = this->template get_position_extent<GraphicPositionExtentPackage>(window_extent);
+        return mouse_pos.x >= position_extent.pos_x && mouse_pos.x <= position_extent.pos_x + position_extent.width &&
+               mouse_pos.y >= position_extent.pos_y && mouse_pos.y <= position_extent.pos_y + position_extent.height;
+    }
+
     void send_message(Point<u32> mouse_pos, Message msg, const WindowExtentPackage& window_extent) override {
         const auto& position_extent = this->template get_position_extent<GraphicPositionExtentPackage>(window_extent);
 

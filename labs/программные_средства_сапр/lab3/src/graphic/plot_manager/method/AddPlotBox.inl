@@ -26,7 +26,9 @@ inline PlotManager<LayoutT>* PlotManager<LayoutT>::add_plot_box(Window window, H
     [this, plot_idx, h_wnd]() -> void {
         this->set_active_plot(plot_idx);
         InvalidateRect(h_wnd, nullptr, TRUE);
-    }, []() -> void {}, color_plot));
+    }, [this, plot_idx, h_wnd]() -> void {
+        this->save_plot(h_wnd, plot_idx);
+    }, color_plot));
 
     if (_plot_boxes.size() == 1) {
         window->add_hotkey(new Zoom(0.1f, this));

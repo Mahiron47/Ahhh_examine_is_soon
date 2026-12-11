@@ -3,8 +3,8 @@
 
 class PaintTools {
 public:
-    static HPEN TakePen(HDC h_dc, COLORREF color, HPEN& old_pen) {
-        HPEN h_pen = CreatePen(PS_SOLID, 1, color);
+    static HPEN TakePen(HDC h_dc, COLORREF color, HPEN& old_pen, int style = PS_SOLID) {
+        HPEN h_pen = CreatePen(style, 1, color);
         old_pen = reinterpret_cast<HPEN>(SelectObject(h_dc, h_pen));
         return h_pen;
     }

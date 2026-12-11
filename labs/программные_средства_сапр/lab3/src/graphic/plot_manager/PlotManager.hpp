@@ -8,6 +8,7 @@ class PlotManager : public IgraphicLayout<LayoutT> {
     std::deque<TextBox<GraphicPositionExtentPackage>*> _text_boxes;
     MathVisualFeatures                                 _math_visual_features;
     u32                                                _active_plot_index;
+    bool                                               _has_active_plot = false;
 
     void text_boxes_resize_handle(const GraphicPositionExtentPackage& position_extent, const WindowExtentPackage& window_extent) {
         for (auto* text_box : _text_boxes) {
@@ -36,7 +37,47 @@ public:
     void set_active_plot(u32 index) {
         if (index < _plot_boxes.size()) {
             _active_plot_index = index;
+            _has_active_plot = true;
             this->_update = true;
+        }
+    }
+
+    void clear_active_plot() noexcept {
+        _has_active_plot = false;
+        this->_update = true;
+    }
+
+    void show_plot_info(HWND h_wnd) const {
+        std::string info;
+        for (u32 i = 0; i < _text_boxes.size(); ++i) {
+            info += _text_boxes[i]->get_text() + ": " +
+                    std::to_string(_plot_boxes[i]->get_point_count()) + "\r\n";
+        }
+        MessageBoxA(h_wnd, info.c_str(), "Количество точек", MB_OK | MB_ICONINFORMATION);
+    }
+
+    void save_plot(HWND h_wnd, u32 index) const {
+        if (index >= _plot_boxes.size()) return;
+
+        wchar_t file_path[MAX_PATH] = {};
+        OPENFILENAMEW dialog = {};
+        dialog.lStructSize = sizeof(dialog);
+        dialog.hwndOwner = h_wnd;
+        dialog.lpstrFilter = L"Текстовые файлы (*.txt)\0*.txt\0Все файлы (*.*)\0*.*\0";
+        dialog.lpstrFile = file_path;
+        dialog.nMaxFile = MAX_PATH;
+        dialog.lpstrDefExt = L"txt";
+        dialog.Flags = OFN_PATHMUSTEXIST | OFN_OVERWRITEPROMPT;
+        if (!GetSaveFileNameW(&dialog)) return;
+
+        const auto data = _plot_boxes[index]->get_data();
+        std::ofstream file { std::filesystem::path(file_path) };
+        if (!file.is_open()) {
+            MessageBoxA(h_wnd, "Не удалось открыть файл для записи.", "Ошибка сохранения", MB_OK | MB_ICONERROR);
+            return;
+        }
+        for (u32 point = 0; point < data.num_points; ++point) {
+            file << data.points[point].x << ' ' << data.points[point].y << '\n';
         }
     }
 
@@ -108,23 +149,32 @@ public:
                 return;
 
             case MESSAGE_ID_CLICK: {
-                if (_active_plot_index < _plot_boxes.size()) {
+                if (_has_active_plot && _active_plot_index < _plot_boxes.size()) {
                     _plot_boxes[_active_plot_index]->send_message(mouse_position, message, window_extent);
                 }
                 
                 const auto& data = *reinterpret_cast<ClickMessagePackage*>(message.message_data);
 
+                if (data.key == MK_RBUTTON) {
+                    for (auto* text_box : _text_boxes) {
+                        text_box->send_message(mouse_position, message, window_extent);
+                    }
+                    return;
+                }
                 if (data.key != MK_LBUTTON) return;
-                
+
+                bool clicked_name = false;
                 for (auto* text_box : _text_boxes) {
+                    clicked_name = clicked_name || text_box->contains(mouse_position, window_extent);
                     text_box->send_message(mouse_position, message, window_extent);
                 }
+                if (!clicked_name) clear_active_plot();
                 return;
             }
 
             case MESSAGE_ID_ZOOM:
-                if (_active_plot_index < _plot_boxes.size()) {
-                    _plot_boxes[_active_plot_index]->send_message(mouse_position, message, window_extent);
+                for (auto* plot_box : _plot_boxes) {
+                    plot_box->send_message(mouse_position, message, window_extent);
                 }
                 return;
         }
@@ -136,8 +186,19 @@ public:
 
         const auto& position_extent = this->template get_position_extent<GraphicPositionExtentPackage>(actual_paint_window_extent);
 
-        if (_active_plot_index < _plot_boxes.size()) {
-            _plot_boxes[_active_plot_index]->draw(h_dc, actual_paint_window_extent);
+        for (u32 i = 0; i < _plot_boxes.size(); ++i) {
+            _plot_boxes[i]->set_dashed(_has_active_plot && i != _active_plot_index);
+        }
+
+        if (!_plot_boxes.empty()) {
+            _plot_boxes[0]->draw(h_dc, actual_paint_window_extent);
+            for (u32 i = 1; i < _plot_boxes.size(); ++i) {
+                _plot_boxes[i]->draw_plot(h_dc, actual_paint_window_extent);
+            }
+        }
+
+        if (_has_active_plot && _active_plot_index > 0 && _active_plot_index < _plot_boxes.size()) {
+            _plot_boxes[_active_plot_index]->draw_plot(h_dc, actual_paint_window_extent);
         }
 
         for (auto* text_box : _text_boxes) {

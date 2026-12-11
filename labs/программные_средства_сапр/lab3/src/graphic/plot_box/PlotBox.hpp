@@ -104,6 +104,18 @@ public:
         }, color_plot);
     }
 
+    void set_dashed(bool dashed) noexcept {
+        _plot->set_dashed(dashed);
+    }
+
+    u32 get_point_count() const noexcept {
+        return _plot->get_data_original().num_points;
+    }
+
+    PlotDataPack get_data() const noexcept {
+        return _plot->get_data_original();
+    }
+
     void init_runtime(HWND h_wnd, const WindowExtentPackage& window_extent) override {
         HDC h_dc;
 
@@ -236,6 +248,10 @@ public:
         PaintTools::ResetPen(h_dc, old_pen, pen);
 
         RestoreDC(h_dc, save_dc);
+    }
+
+    void draw_plot(HDC h_dc, const WindowExtentPackage& actual_paint_window_extent) {
+        _plot->draw(h_dc, actual_paint_window_extent);
     }
 
    ~PlotBox() {

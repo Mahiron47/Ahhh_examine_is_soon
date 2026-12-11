@@ -10,6 +10,7 @@ class Plot : public IgraphicLayout<LayoutT> {
     Point<f32> _shift;
     Point<i32> _min;
     Point<f32> _inv_range; 
+    bool       _dashed = false;
 
     void update_coordinates(const GraphicPositionExtentPackage& position_extent) {
         Point<f32> factor = Point<f32> {
@@ -81,6 +82,9 @@ public:
     }
     constexpr PlotDataPack get_data_normalised() const noexcept {
         return _normalised_data->get_data();
+    }
+    constexpr void set_dashed(bool dashed) noexcept {
+        _dashed = dashed;
     }
 
     void init_runtime(HWND, const WindowExtentPackage& window_extent) override {
@@ -158,7 +162,7 @@ public:
         this->update_coordinates(position_extent);
     
         HPEN old_pen;
-        HPEN pen = PaintTools::TakePen(h_dc, this->_color, old_pen);
+        HPEN pen = PaintTools::TakePen(h_dc, this->_color, old_pen, _dashed ? PS_DASH : PS_SOLID);
         HBRUSH old_brush;
         HBRUSH brush = PaintTools::TakeBrush(h_dc, this->_color, old_brush);
         
