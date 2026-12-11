@@ -54,63 +54,39 @@
 \usepackage{xfp}                               % Для вычислений в LaTeX
 \usepackage{luacode}                           % Для выполнения Lua-кода в документе    
 \pgfplotsset{compat=1.18}
-\usepackage[paper=letterpaper,
+\usepackage[paper=a4paper,
             top=20mm,
             bottom=20mm,
-            left=10mm,
-            right=10mm,
+            left=12mm,
+            right=12mm,
+            headheight=15pt,
             footskip=0.4in 
 ]{geometry}
 \usepackage{colortbl}
 
 \usetikzlibrary{arrows.meta}
 
+% Символ номера без сбоя шрифта Alice
+\newcommand{\NoSymbol}{{\fontspec{Times New Roman}№}}
+
+% Нумерация рисунков, таблиц и формул по номеру лабораторной (3.x)
+\renewcommand{\thefigure}{3.\arabic{figure}}
+\renewcommand{\thetable}{3.\arabic{table}}
+\numberwithin{equation}{section}
+
 % --- Колонтитулы ---
 \usepackage{fancyhdr}
 \pagestyle{fancy}
 \fancyhf{}
-
-% --- Теоремы и окружения ---
-\theoremstyle{plain}
-\newtheorem{theorem}{Theorem}[section]
-\newtheorem{lemma}[theorem]{Lemma}
-\newtheorem{proposition}[theorem]{Proposition}
-\newtheorem{corollary}[theorem]{Corollary}
-
-\theoremstyle{definition}
-\newtheorem{definition}[theorem]{Definition}
-
-\theoremstyle{remark}
-\newtheorem{remark}[theorem]{Remark}
-
-\numberwithin{equation}{section}
-
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\footrulewidth}{0.4pt}
-\renewcommand\lstlistingname{Исходный код}
-
-\lstdefinestyle{main}{
-	backgroundcolor=\color{gray!8},   
-	commentstyle=\color{green!50!black},
-	keywordstyle=\color{blue!80!black},
-	numberstyle=\small\color{darkgray},
-	stringstyle=\rmfamily\color{orange!90!black},
-	basicstyle=\ttfamily\small,
-	breakatwhitespace=false,         
-	breaklines=true,                   
-	keepspaces=true,                 
-	numbers=left,                    
-	numbersep=8pt,                  
-	showspaces=false,                
-	showstringspaces=false,
-	showtabs=false,                  
-	tabsize=4
-}	
-
-\lstset{style=main}
+\fancyhead[L]{Лабораторная работа \NoSymbol~3}
+\fancyhead[R]{Реактивное ионное травление}
+\fancyfoot[C]{\thepage}
 
 \newcolumntype{C}{>{\centering\arraybackslash}X}
 \renewcommand{\arraystretch}{1.25}
+\setlength{\emergencystretch}{1.2em}
 
 \begin{luacode*}
 include = require("include")
@@ -119,11 +95,11 @@ include = require("include")
 \begin{document}
 
 \begin{center}
-    \Large Лабораторная работа \number 3
+    \Large \textbf{Лабораторная работа \NoSymbol~3}
 \end{center}
 
 \begin{center}
-    \large Реактивное ионное травление тонких диэлектрических пленок
+    \large \textbf{Реактивное ионное травление тонких диэлектрических пленок}
 \end{center}
 
 \textbf{Цель работы}: освоение технологии реактивного ионного травления (РИТ) тонких диэлектрических пленок; изучение влияния параметров процесса РИТ на селективность травления двуокиси кремния и нитрида кремния; получение практических навыков работы на установке МВУ ТМ РИТ $100$.
@@ -255,5 +231,131 @@ include = require("include")
 Ширина полученного спейсера задается исключительно толщиной осажденной CVD-пленки $d_\text{конф}$, контроль которой на атомном уровне легко обеспечивается временем осаждения. В прямом методе спейсер из поликремния используется непосредственно как субмикронный затвор транзистора шириной $30\text{--}50$~нм. В косвенном методе спейсер служит жесткой маской для травления нижележащих проводящих слоев, позволяя кратно увеличивать плотность интеграции СБИС без перехода на дорогостоящее экстремальное ультрафиолетовое (EUV) оборудование.
 
 «Ширину затвора в $30$ нанометров никакой рядовой оптический степпер на пластине не нарисует — дифракция размоет свет в пятно. Но если вырастить конформный слой толщиной ровно в $30$ нанометров на торце ступеньки, а потом сдуть все лишнее направленным ионным пучком, на стенке останется полоска ровно в толщину слоя. Это чистая топологическая геометрия, обошедшая дифракционный предел оптики».
+
+% =========================================================
+\section{Экспериментальная часть}
+% =========================================================
+
+Травление образцов $\mathrm{Si}_3\mathrm{N}_4$ и $\mathrm{SiO}_2$ проводилось на установке МВУ ТМ РИТ~100 в плазме гексафторида серы ($\mathrm{SF}_6$, расход $Q = 1~\text{л/ч}$) при времени процесса $t_{\text{тр}} = 1~\text{мин}$ и падающей мощности $W_{\text{задан}} = 100;\, 150;\, 200~\text{Вт}$. Давление $P_{\text{проц}}$ фиксировалось по датчику Баратрон, потери мощности — по $W_{\text{отр}}$, исходная толщина $d_0$ — по контрольным пластинам $d_1$, конечная $d_{\text{к}}$ — на эллипсометре ЛЭФ-3М-1 (табл.~\ref{tab:exp_data}).
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\caption{Экспериментальные режимы травления в $\mathrm{SF}_6$ и измеренные толщины пленок}
+\label{tab:exp_data}
+\begin{tabularx}{\textwidth}{|c|C|C|C|C|C|C|C|C|}
+\hline
+\rowcolor{gray!15}
+\textbf{\NoSymbol} & \textbf{Тип пленки} & $W_{\text{задан}}$, Вт & $Q$, л/ч & $d_0$, мкм & $d_{\text{к}}$, мкм & $t_{\text{тр}}$, мин & $W_{\text{отр}}$, Вт & $P_{\text{проц}}$, Па \\
+\hline
+1 & $\mathrm{Si}_3\mathrm{N}_4$ & $100$ & $1$ & $0{,}297$ & $0{,}228$ & $1$ & $6{,}8$ & $6{,}77$ \\
+\hline
+2 & $\mathrm{Si}_3\mathrm{N}_4$ & $150$ & $1$ & $0{,}297$ & $0{,}184$ & $1$ & $7{,}2$ & $7{,}33$ \\
+\hline
+3 & $\mathrm{Si}_3\mathrm{N}_4$ & $200$ & $1$ & $0{,}297$ & $0{,}162$ & $1$ & $1{,}5$ & $7{,}85$ \\
+\hline
+4 & $\mathrm{SiO}_2$ & $100$ & $1$ & $0{,}318$ & $0{,}283$ & $1$ & $6{,}8$ & $6{,}77$ \\
+\hline
+5 & $\mathrm{SiO}_2$ & $150$ & $1$ & $0{,}318$ & $0{,}267$ & $1$ & $7{,}2$ & $7{,}33$ \\
+\hline
+6 & $\mathrm{SiO}_2$ & $200$ & $1$ & $0{,}318$ & $0{,}244$ & $1$ & $1{,}5$ & $7{,}85$ \\
+\hline
+\end{tabularx}
+\end{table}
+
+Поглощенная мощность, скорость травления и селективность рассчитывались по соотношениям:
+\begin{equation}
+    W_{\text{погл}} = W_{\text{задан}} - W_{\text{отр}}, \qquad
+    v_{\text{тр}} = \frac{d_0 - d_{\text{к}}}{t_{\text{тр}}}, \qquad
+    S(\mathrm{Si}_3\mathrm{N}_4 / \mathrm{SiO}_2) = \frac{v_{\text{тр}}(\mathrm{Si}_3\mathrm{N}_4)}{v_{\text{тр}}(\mathrm{SiO}_2)},
+    \label{eq:calc_base}
+\end{equation}
+а радиальная неравномерность травления по пластине определяется формулой $\delta_v = \frac{v_{\max}-v_{\min}}{2\bar{v}}\cdot 100\,\%$. Поскольку измерения $d_{\text{к}}$ выполнялись в одной точке каждого образца (для образца \NoSymbol~6 по эллипсометру $243{,}6~\text{нм} \approx 0{,}244~\text{мкм}$), радиальная неравномерность $\delta_v$ экспериментально не измерялась и оценивается паспортным допуском МВУ ТМ РИТ~100 ($\delta_v \le \pm 3\%$). Результаты расчетов сведены в таблицу~\ref{tab:calc_results} и показаны на рисунках~\ref{fig:plot_rates} и~\ref{fig:plot_sel}.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\caption{Расчетные параметры РИТ слоев $\mathrm{Si}_3\mathrm{N}_4$ и $\mathrm{SiO}_2$}
+\label{tab:calc_results}
+\begin{tabularx}{\textwidth}{|c|c|c|C|C|C|C|}
+\hline
+\rowcolor{gray!15}
+$W_{\text{задан}}$, Вт & $W_{\text{погл}}$, Вт & $P_{\text{проц}}$, Па & $\Delta d(\mathrm{Si}_3\mathrm{N}_4)$, мкм & $v_{\text{тр}}(\mathrm{Si}_3\mathrm{N}_4)$, мкм/мин & $v_{\text{тр}}(\mathrm{SiO}_2)$, мкм/мин & $S(\mathrm{Si}_3\mathrm{N}_4 / \mathrm{SiO}_2)$ \\
+\hline
+$100$ & $93{,}2$ & $6{,}77$ & $0{,}069$ & $0{,}069$ & $0{,}035$ & $1{,}97$ \\
+\hline
+$150$ & $142{,}8$ & $7{,}33$ & $0{,}113$ & $0{,}113$ & $0{,}051$ & $2{,}22$ \\
+\hline
+$200$ & $198{,}5$ & $7{,}85$ & $0{,}135$ & $0{,}135$ & $0{,}074$ & $1{,}82$ \\
+\hline
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    title={Зависимость скорости травления от заданной ВЧ-мощности},
+    xlabel={Заданная мощность $W_{\text{задан}}$, Вт},
+    ylabel={Скорость травления $v_{\text{тр}}$, мкм/мин},
+    width=0.82\textwidth,
+    height=0.40\textwidth,
+    xmin=85, xmax=215,
+    ymin=0.02, ymax=0.155,
+    xtick={100, 150, 200},
+    grid=both,
+    grid style={dashed, gray!30},
+    legend pos=north west,
+    legend style={cells={anchor=west}}
+]
+    \addplot[color=blue!80!black, mark=*, mark size=2.5pt, thick] coordinates {
+        (100, 0.069) (150, 0.113) (200, 0.135)
+    };
+    \addlegendentry{$\mathrm{Si}_3\mathrm{N}_4$}
+
+    \addplot[color=red!75!black, mark=square*, mark size=2.5pt, thick] coordinates {
+        (100, 0.035) (150, 0.051) (200, 0.074)
+    };
+    \addlegendentry{$\mathrm{SiO}_2$}
+\end{axis}
+\end{tikzpicture}
+\caption{Зависимости скорости РИТ $\mathrm{Si}_3\mathrm{N}_4$ и $\mathrm{SiO}_2$ от ВЧ-мощности}
+\label{fig:plot_rates}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    title={Зависимость селективности травления от заданной ВЧ-мощности},
+    xlabel={Заданная мощность $W_{\text{задан}}$, Вт},
+    ylabel={Селективность $S(\mathrm{Si}_3\mathrm{N}_4 / \mathrm{SiO}_2)$},
+    width=0.82\textwidth,
+    height=0.38\textwidth,
+    xmin=85, xmax=215,
+    ymin=1.65, ymax=2.35,
+    xtick={100, 150, 200},
+    grid=both,
+    grid style={dashed, gray!30},
+    legend pos=north east,
+    legend style={cells={anchor=west}}
+]
+    \addplot[color=teal!80!black, mark=triangle*, mark size=2.8pt, thick] coordinates {
+        (100, 1.97) (150, 2.22) (200, 1.82)
+    };
+    \addlegendentry{$S(\mathrm{Si}_3\mathrm{N}_4 / \mathrm{SiO}_2)$}
+\end{axis}
+\end{tikzpicture}
+\caption{Влияние ВЧ-мощности разряда на селективность $S(\mathrm{Si}_3\mathrm{N}_4 / \mathrm{SiO}_2)$}
+\label{fig:plot_sel}
+\end{figure}
+
+\textbf{Пояснение к результатам:} с ростом ВЧ-мощности от $100$ до $200~\text{Вт}$ усиливаются диссоциация $\mathrm{SF}_6$ и энергия ионов, поэтому скорости травления растут: $\mathrm{Si}_3\mathrm{N}_4$ — с $0{,}069$ до $0{,}135$~мкм/мин, $\mathrm{SiO}_2$ — с $0{,}035$ до $0{,}074$~мкм/мин. Нитрид травится быстрее оксида из-за меньшей энергии связи $\mathrm{Si\text{--}N}$ ($\sim 439$ против $\sim 800$~кДж/моль у $\mathrm{Si\text{--}O}$). Максимум селективности $S = 2{,}22$ достигается при $150~\text{Вт}$; при $200~\text{Вт}$ ($W_{\text{отр}} = 1{,}5~\text{Вт}$, $W_{\text{погл}} = 198{,}5~\text{Вт}$) рост ионно-стимулированного травления $\mathrm{SiO}_2$ ($+45\,\%$) опережает насыщающуюся скорость $\mathrm{Si}_3\mathrm{N}_4$ ($+19\,\%$), снижая $S$ до $1{,}82$.
+
+\section{Выводы}
+
+Проведено РИТ пленок $\mathrm{Si}_3\mathrm{N}_4$ и $\mathrm{SiO}_2$ в плазме $\mathrm{SF}_6$ ($Q = 1~\text{л/ч}$, $t_{\text{тр}} = 1~\text{мин}$) на установке МВУ ТМ РИТ~100. Установлено, что рост мощности ($100 \to 200~\text{Вт}$) ускоряет травление обоих диэлектриков, но оптимальная селективность $S(\mathrm{Si}_3\mathrm{N}_4 / \mathrm{SiO}_2) = 2{,}22$ достигается при $150~\text{Вт}$ ($P_{\text{проц}} = 7{,}33~\text{Па}$); при $200~\text{Вт}$ она падает до $1{,}82$ из-за усиления физической ионной составляющей. Неравномерность травления по пластине не измерялась (одноточечный контроль) и ограничена паспортным порогом $\le \pm 3\%$.
 
 \end{document}

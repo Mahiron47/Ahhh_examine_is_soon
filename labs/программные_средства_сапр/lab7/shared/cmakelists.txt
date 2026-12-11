@@ -1,0 +1,9 @@
+cmake_minimum_required(VERSION 3.16)
+
+project(engine_lib LANGUAGES CXX)
+
+include_directories(${CMAKE_CURRENT_LIST_DIR})
+
+add_library(engine_lib STATIC 2d_engine.cpp 3d_engine.cpp)
+
+target_link_libraries(engine_lib PUBLIC GLUT::GLUT OpenGL::GL OpenGL::GLU)

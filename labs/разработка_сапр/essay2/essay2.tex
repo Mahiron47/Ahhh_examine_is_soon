@@ -1,0 +1,617 @@
+\documentclass[14pt,a4paper]{extarticle}
+
+% --- Настройка языка и шрифтов для LuaLaTeX ---
+\usepackage{fontspec}
+\defaultfontfeatures{Ligatures=TeX}
+
+\setmainfont{Times New Roman}
+\newfontfamily\cyrillicfont{Times New Roman}
+\setsansfont{Times New Roman}
+\setmonofont{Courier New}
+\newfontfamily\cyrillicfonttt{Times New Roman}
+
+\usepackage{polyglossia}
+\setmainlanguage{russian}
+\setotherlanguage{english}
+
+\AtBeginDocument{%
+    \renewcommand{\textnumero}{№}%
+    \renewcommand{\contentsname}{Содержание}%
+    \renewcommand{\refname}{Список использованных источников}%
+}
+
+% --- Пакеты оформления и вёрстки по ГОСТ 7.32-2017 ---
+\usepackage[paper=a4paper,
+            top=20mm,
+            bottom=20mm,
+            left=30mm,
+            right=15mm,
+            footskip=10mm
+]{geometry}
+
+\usepackage{setspace}
+\setstretch{1.33} % 14 пт, полуторный межстрочный интервал (~24 пт)
+
+\usepackage{indentfirst}
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{0pt}
+\setlength{\emergencystretch}{1.5em}
+
+\usepackage{amsmath, amsfonts, amssymb}
+\usepackage{mathtools}
+\usepackage{unicode-math}
+\setmathfont{Latin Modern Math}
+
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, calc, patterns}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+
+% --- Сквозная нумерация формул, рисунков и таблиц ---
+\renewcommand{\theequation}{\arabic{equation}}
+\renewcommand{\thefigure}{\arabic{figure}}
+\renewcommand{\thetable}{\arabic{table}}
+
+% --- Оформление подписей к рисункам и таблицам ---
+\DeclareCaptionLabelSeparator{gostendash}{~--~}
+\captionsetup[figure]{
+    name=Рисунок,
+    labelsep=gostendash,
+    justification=centering,
+    font=normalfont,
+    skip=5pt
+}
+\captionsetup[table]{
+    name=Таблица,
+    labelsep=gostendash,
+    justification=raggedright,
+    singlelinecheck=false,
+    font=normalfont,
+    skip=5pt
+}
+
+% --- Нумерация страниц: арабскими цифрами внизу по центру ---
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancyfoot[C]{\thepage}
+
+% --- Заголовки разделов и подразделов ---
+\usepackage{titlesec}
+\titleformat{\section}
+  {\normalfont\bfseries\fontsize{14pt}{18pt}\selectfont}
+  {\thesection}{0.6em}{}
+\titlespacing*{\section}{\parindent}{12pt}{6pt}
+
+\titleformat{\subsection}
+  {\normalfont\bfseries\fontsize{14pt}{18pt}\selectfont}
+  {\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{\parindent}{9pt}{4pt}
+
+% --- Оглавление ---
+\usepackage{tocloft}
+\renewcommand{\cfttoctitlefont}{\hfill\normalfont\bfseries\fontsize{14pt}{18pt}\selectfont}
+\renewcommand{\cftaftertoctitle}{\hfill}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\setlength{\cftbeforesecskip}{4pt}
+\setlength{\cftbeforesubsecskip}{2pt}
+
+% --- Списки с абзацным отступом ---
+\setlist[itemize]{leftmargin=*, itemindent=0.6cm, parsep=0pt, topsep=3pt, itemsep=1pt}
+\setlist[enumerate]{leftmargin=*, itemindent=0.6cm, parsep=0pt, topsep=3pt, itemsep=1pt}
+
+% --- Библиография: нумерация 1., 2., ... ---
+\makeatletter
+\renewcommand{\@biblabel}[1]{#1.}
+\makeatother
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.15}
+
+\newcommand{\Discipline}{Разработка САПР}
+\newcommand{\EssayTitle}{Явный и неявный методы Эйлера}
+
+\begin{document}
+
+% =========================================================
+% ТИТУЛЬНЫЙ ЛИСТ
+% =========================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+    Министерство науки и высшего образования Российской Федерации\\
+    Национальный исследовательский университет «МИЭТ»\\
+    Институт интегральной электроники имени академика К.~А.~Валиева
+\end{center}
+
+\vspace{4.2cm}
+
+\begin{center}
+    \textbf{РЕФЕРАТ}\\
+    по дисциплине «\Discipline»\\
+    на тему: «\EssayTitle»
+\end{center}
+
+\vspace{3.8cm}
+
+\begin{flushright}
+    Выполнил: студент гр.~ЭН-35\\
+    И.~А.~Андреев\\[1.2em]
+    Проверил: Е.~Ю.~Щучкин
+\end{flushright}
+
+\vfill
+
+\begin{center}
+    Москва 2026
+\end{center}
+\end{titlepage}
+
+\setcounter{page}{2}
+
+% =========================================================
+% СОДЕРЖАНИЕ
+% =========================================================
+\tableofcontents
+\clearpage
+
+% =========================================================
+% ВВЕДЕНИЕ
+% =========================================================
+\section*{Введение}
+\addcontentsline{toc}{section}{Введение}
+
+Проектирование современных интегральных схем (ИС) и электронных систем невозможно без математического моделирования переходных процессов во временной области~\cite{kazennov2017}. При анализе аналоговых, цифро-аналоговых и быстродействующих цифровых узлов математические модели формируются в виде систем нелинейных обыкновенных дифференциальных уравнений (ОДУ) или дифференциально-алгебраических уравнений, решение которых в общем случае выполняется численными методами~\cite{kazennov2017, bulatov1994, pandey2023}.
+
+Актуальность изучения явного и неявного методов Эйлера в рамках курса разработки САПР определяется тем, что эти одношаговые разностные схемы лежат в основе теории численного интегрирования в программах схемотехнического моделирования. На их примере наиболее наглядно проявляются фундаментальные понятия вычислительной математики: аппроксимация, сходимость, абсолютная устойчивость и жёсткость систем уравнений, критически влияющие на быстродействие и достоверность расчётов в САПР.
+
+\textbf{Целью реферата} является сопоставительный анализ математических основ, свойств устойчивости и особенностей применения явного и неявного методов Эйлера в задачах схемотехнического моделирования ИС. Для достижения цели поставлены следующие \textbf{задачи}:
+\begin{enumerate}
+    \item рассмотреть постановку задачи Коши в САПР электроники и проблему жёсткости математических моделей цепей;
+    \item вывести расчётные формулы явного и неявного методов Эйлера, исследовать их порядок точности, области устойчивости и дискретные схемные модели;
+    \item выполнить расчётный пример анализа переходного процесса в $RC$-цепи с оценкой погрешности и потерей устойчивости;
+    \item проанализировать место методов Эйлера и их модификаций в современных САПР проектирования ИС.
+\end{enumerate}
+
+\clearpage
+
+% =========================================================
+% РАЗДЕЛ 1
+% =========================================================
+\section{Задача Коши и проблема жёсткости при моделировании ИС}
+
+\subsection{Математические модели электронных схем во временной области}
+
+При переходе от логического проектирования к схемотехническому уровню (SPICE-моделированию) электронная схема описывается системой уравнений по модифицированному методу узловых потенциалов~\cite{kazennov2017, pandey2023}. Учёт нелинейных вольт-амперных и вольт-фарадных характеристик полупроводниковых элементов (диодов, биполярных и МДП-транзисторов) приводит к системе дифференциально-алгебраических уравнений, которая при разрешении относительно производных сводится к задаче Коши для системы ОДУ первого порядка~\cite{kazennov2017, bulatov1994}:
+\begin{equation}
+    \frac{d\mathbf{x}(t)}{dt} = \mathbf{f}\bigl(\mathbf{x}(t),\, t\bigr), \qquad \mathbf{x}(t_0) = \mathbf{x}_0, \qquad t \in [t_0,\, t_k],
+    \label{eq:cauchy}
+\end{equation}
+где $\mathbf{x}(t) \in \mathbb{R}^N$ — вектор переменных состояния схемы (узловые напряжения в В и токи индуктивных ветвей в А); $t$ — модельное время (с); $\mathbf{f} : \mathbb{R}^N \times \mathbb{R} \to \mathbb{R}^N$ — вектор-функция правых частей; $t_0, t_k$ — начальный и конечный моменты моделирования (с); $\mathbf{x}_0$ — вектор начальных условий, определяемый предварительным расчётом по постоянному току (DC-анализом)~\cite{pandey2023}.
+
+Место численного интегрирования в маршруте анализа переходных процессов (\textit{Transient Analysis}) показано на рисунке~\ref{fig:tran_loop}. На каждом шаге по времени $h_n$ разностный метод заменяет дифференциальные операторы алгебраическими уравнениями, которые при наличии нелинейностей решаются итерационным методом Ньютона–Рафсона путём многократного формирования и решения разреженной системы линейных алгебраических уравнений (СЛАУ)~\cite{kazennov2017, pandey2023}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    node distance=0.48cm and 0.7cm,
+    box/.style={rectangle, draw=black, thick, rounded corners=2pt, align=center, minimum width=5.6cm, minimum height=0.78cm, font=\footnotesize},
+    dec/.style={diamond, draw=black, thick, aspect=2.8, align=center, inner sep=1pt, font=\footnotesize},
+    arr/.style={-{Stealth[length=2.1mm]}, thick}
+]
+    \node[box] (dc) {Расчёт начальной точки $\mathbf{x}_0$ (DC-анализ)};
+    \node[box, below=of dc, fill=black!7, line width=1.1pt] (int) {\textbf{Дискретизация ОДУ на шаге $h_n$}\\(метод Эйлера, трапеций или Гира)};
+    \node[box, below=of int] (nr) {Линеаризация и решение СЛАУ\\(метод Ньютона–Рафсона)};
+    \node[dec, below=of nr] (lpe) {Погрешность\\в норме?};
+    \node[box, below=0.55cm of lpe] (next) {$t_{n+1} = t_n + h_n$, выбор нового шага $h_{n+1}$};
+
+    \draw[arr] (dc) -- (int);
+    \draw[arr] (int) -- (nr);
+    \draw[arr] (nr) -- (lpe);
+    \draw[arr] (lpe) -- node[right, font=\scriptsize] {Да} (next);
+    \draw[arr] (lpe.west) -- ++(-1.4,0) |- node[pos=0.25, left, align=right, font=\scriptsize] {Нет\\($h_n := h_n / 2$)} (int.west);
+    \draw[arr, dashed] (next.east) -- ++(1.4,0) |- node[pos=0.25, right, align=left, font=\scriptsize] {пока $t < t_k$} (int.east);
+\end{tikzpicture}
+\caption{Структура цикла анализа переходных процессов в САПР ИС~\cite{kazennov2017, pandey2023}}
+\label{fig:tran_loop}
+\end{figure}
+
+\subsection{Проблема жёсткости систем дифференциальных уравнений}
+
+Характерной особенностью электронных схем ИС является одновременное присутствие «быстрых» и «медленных» процессов: переключения транзисторов длительностью в десятки пикосекунд сочетаются с зарядом разделительных ёмкостей и медленными низкочастотными процессами длительностью до миллисекунд~\cite{kazennov2017, biryukov2009}. Количественной мерой такого разброса служит число жёсткости системы, оцениваемое по собственным значениям $\lambda_i$ матрицы системы (или матрицы Якоби $\mathbf{J} = \partial \mathbf{f} / \partial \mathbf{x}$)~\cite{kazennov2017}:
+\begin{equation}
+    S_{\text{ж}} = \frac{\max_i |\operatorname{Re} \lambda_i|}{\min_i |\operatorname{Re} \lambda_i|}, \qquad \operatorname{Re} \lambda_i < 0,
+    \label{eq:stiff}
+\end{equation}
+где $\lambda_i$ — собственные значения матрицы Якоби ($\text{с}^{-1}$), обратные постоянным времени цепи $\tau_i = 1 / |\operatorname{Re} \lambda_i|$ (с). При $S_{\text{ж}} \ge 10^3\text{--}10^6$ система называется \textit{жёсткой}. В таких задачах уже после быстрого затухания коротких составляющих шаг интегрирования должен выбираться исходя из плавного изменения медленных компонент, однако условно устойчивые явные методы вынуждены ограничивать шаг самой малой постоянной времени $\tau_{\min}$~\cite{biryukov2009, patil2023}.
+
+% =========================================================
+% РАЗДЕЛ 2
+% =========================================================
+\section{Явный и неявный методы Эйлера}
+
+\subsection{Явный (прямой) метод Эйлера}
+
+Разложим точное решение $\mathbf{x}(t_{n+1})$ в ряд Тейлора в окрестности узла $t_n$ при шаге интегрирования $h = t_{n+1} - t_n > 0$ (с):
+\begin{equation}
+    \mathbf{x}(t_n + h) = \mathbf{x}(t_n) + h\,\dot{\mathbf{x}}(t_n) + \frac{h^2}{2}\,\ddot{\mathbf{x}}(\xi), \qquad \xi \in (t_n,\, t_{n+1}).
+    \label{eq:taylor}
+\end{equation}
+Отбрасывая остаточный член $O(h^2)$ и подставляя $\dot{\mathbf{x}}(t_n) = \mathbf{f}(\mathbf{x}_n, t_n)$, получаем расчётную схему \textit{явного (прямого) метода Эйлера}~\cite{kazennov2017, patil2023}:
+\begin{equation}
+    \mathbf{x}_{n+1} = \mathbf{x}_n + h\,\mathbf{f}(\mathbf{x}_n, t_n),
+    \label{eq:euler_exp}
+\end{equation}
+где $\mathbf{x}_n$ и $\mathbf{x}_{n+1}$ — приближённые векторы состояния в моменты времени $t_n$ и $t_{n+1}$ соответственно.
+
+Согласно~\eqref{eq:taylor}, локальная погрешность аппроксимации на одном шаге имеет порядок $O(h^2)$, а накопленная глобальная погрешность на конечном интервале $[t_0, t_k]$ (содержащем $(t_k - t_0)/h$ шагов) имеет первый порядок точности $O(h)$~\cite{kazennov2017}. Геометрически метод~\eqref{eq:euler_exp} заменяет интегральную кривую на отрезке $[t_n, t_{n+1}]$ касательной, проведённой в начале интервала $(t_n, \mathbf{x}_n)$, как показано на рисунке~\ref{fig:geom}.
+
+Исследуем устойчивость метода на скалярном линейном тестовом уравнении Далквиста~\cite{bulatov2003}:
+\begin{equation}
+    \dot{x} = \lambda x, \qquad \lambda \in \mathbb{C}, \quad \operatorname{Re}\lambda < 0.
+    \label{eq:dahlquist}
+\end{equation}
+Применяя формулу~\eqref{eq:euler_exp} к~\eqref{eq:dahlquist}, получаем $x_{n+1} = (1 + h\lambda)\,x_n = R_{\text{явн}}(z)\,x_n$, где $z = h\lambda$ — безразмерный комплексный шаг, а $R_{\text{явн}}(z) = 1 + z$ — функция устойчивости~\cite{bulatov2003}. Численное решение не нарастает при $|R_{\text{явн}}(z)| \le 1$, что задаёт область абсолютной устойчивости явного метода Эйлера~\cite{bulatov2003, patil2023}:
+\begin{equation}
+    |1 + h\lambda| \le 1.
+    \label{eq:stab_exp}
+\end{equation}
+Для вещественного отрицательного $\lambda < 0$ (характерного для $RC$-цепей, где $\lambda = -1/\tau$) условие~\eqref{eq:stab_exp} даёт жёсткое ограничение сверху на шаг интегрирования:
+\begin{equation}
+    0 < h \le \frac{2}{|\lambda|} = 2\tau_{\min}.
+    \label{eq:step_limit}
+\end{equation}
+При нарушении неравенства~\eqref{eq:step_limit} расчёт теряет устойчивость и возникают знакопеременные нарастающие колебания.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=2.0, >=Stealth]
+    \draw[->] (-0.3,0) -- (6.2,0) node[right] {$t$};
+    \draw[->] (0,-0.3) -- (0,3.8) node[above] {$x(t)$};
+
+    % Точная кривая x(t) = 3.5 * exp(-0.26*t)
+    \draw[very thick, black, domain=0.4:5.5, samples=80] plot (\x, {3.6*exp(-0.26*\x)});
+
+    % Точки t_n и t_{n+1}
+    \pgfmathsetmacro{\tn}{1.2}
+    \pgfmathsetmacro{\xn}{3.6*exp(-0.26*\tn)}
+    \pgfmathsetmacro{\tnext}{3.8}
+    \pgfmathsetmacro{\xexact}{3.6*exp(-0.26*\tnext)}
+    % Производная в t_n: -0.26 * xn
+    \pgfmathsetmacro{\xexp}{\xn + (\tnext-\tn)*(-0.26*\xn)}
+    % Неявный Эйлер: x_{n+1} = xn / (1 + 0.26*h)
+    \pgfmathsetmacro{\ximp}{\xn / (1 + 0.26*(\tnext-\tn))}
+
+    \draw[dashed, gray] (\tn,0) node[below, black, font=\footnotesize] {$t_n$} -- (\tn,\xn);
+    \draw[dashed, gray] (\tnext,0) node[below, black, font=\footnotesize] {$t_{n+1}$} -- (\tnext,2.6);
+
+    % Касательная явного метода
+    \draw[thick, dashed, blue!80!black] (\tn,\xn) -- (\tnext,\xexp);
+    % Секущая неявного метода
+    \draw[thick, densely dotted, red!75!black] (\tn,\xn) -- (\tnext,\ximp);
+
+    \fill[black] (\tn,\xn) circle (1.0pt) node[above right, font=\footnotesize] {$x_n$};
+    \fill[black] (\tnext,\xexact) circle (1.0pt) node[right, yshift=0.1cm, font=\footnotesize] {$x(t_{n+1})$};
+    \fill[blue!80!black] (\tnext,\xexp) circle (1.0pt) node[right, font=\footnotesize] {$x_{n+1}^{\text{явн}}$};
+    \fill[red!75!black] (\tnext,\ximp) circle (1.0pt) node[above right, font=\footnotesize] {$x_{n+1}^{\text{неявн}}$};
+
+    \draw[<->, thin] (\tn, 0.0) -- (\tnext, 0.0) node[midway, below, font=\footnotesize] {$h$};
+\end{tikzpicture}
+\caption{Геометрическая интерпретация явного и неявного методов Эйлера}
+\label{fig:geom}
+\end{figure}
+
+\subsection{Неявный (обратный) метод Эйлера и компаньон-модели}
+
+Если в разностном отношении производную $\dot{\mathbf{x}}(t_{n+1})$ аппроксимировать левой разностью в конце шага $t_{n+1}$, получаем формулу \textit{неявного (обратного) метода Эйлера}~\cite{kazennov2017, patil2023}:
+\begin{equation}
+    \mathbf{x}_{n+1} = \mathbf{x}_n + h\,\mathbf{f}(\mathbf{x}_{n+1}, t_{n+1}).
+    \label{eq:euler_imp}
+\end{equation}
+Локальная и глобальная погрешности метода~\eqref{eq:euler_imp} сохраняют порядки $O(h^2)$ и $O(h)$ соответственно (первый порядок точности), однако при этом вектор $\mathbf{x}_{n+1}$ входит в правую часть нелинейной системы~\eqref{eq:euler_imp}, что требует решения системы алгебраических уравнений на каждом временном шаге~\cite{kazennov2017, pandey2023}.
+
+В схемотехнических САПР~\cite{pandey2023} неявную дискретизацию удобно интерпретировать в терминах эквивалентных резистивных схем (\textit{компаньон-моделей}) реактивных элементов. Для линейного конденсатора ёмкостью $C$ (Ф) закон связи тока $i_C$ (А) и напряжения $u_C$ (В) имеет вид $i_C(t) = C\,\dot{u}_C(t)$. Заменяя производную обратной разностью по схеме Эйлера~\eqref{eq:euler_imp} на шаге $h$ (с), получим:
+\begin{equation}
+    i_{C,n+1} = \frac{C}{h}\,(u_{C,n+1} - u_{C,n}) = G_{\text{экв}}\,u_{C,n+1} - I_{\text{экв}},
+    \label{eq:comp_cap}
+\end{equation}
+где $G_{\text{экв}} = C/h$ — эквивалентная проводимость (См), а $I_{\text{экв}} = C u_{C,n} / h$ — эквивалентный источник тока (А), зависящий только от известного значения напряжения на предыдущем шаге. Эквивалентная схема замещения конденсатора (в условных графических обозначениях ГОСТ~2.728-74 и ГОСТ~2.721-74) приведена на рисунке~\ref{fig:companion}. Аналогично для индуктивности $L$ (Гн) строится модель с проводимостью $G_L = h/L$ и источником $I_L = i_{L,n}$~\cite{pandey2023}. Таким образом, схема с реактивными и нелинейными элементами на шаге $h$ сводится к чисто резистивной цепи, решаемой методом узловых потенциалов и итерациями Ньютона–Рафсона~\cite{kazennov2017, pandey2023}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=1.0, >=Stealth]
+    % Левый узел A, правый узел B для исходного C
+    \draw[thick] (0, 1.0) -- (1.2, 1.0);
+    \draw[thick] (1.2, 0.55) -- (1.2, 1.45);
+    \draw[thick] (1.5, 0.55) -- (1.5, 1.45);
+    \draw[thick] (1.5, 1.0) -- (2.7, 1.0);
+    \node[above, font=\small] at (1.35, 1.5) {$C$};
+    \fill (0, 1.0) circle (2pt) node[left, font=\small] {$1$};
+    \fill (2.7, 1.0) circle (2pt) node[right, font=\small] {$2$};
+    \draw[->, thick] (0.2, 1.25) -- (0.9, 1.25) node[midway, above, font=\scriptsize] {$i_{C,n+1}$};
+
+    % Стрелка эквивалентности
+    \draw[-{Stealth[length=2.8mm]}, ultra thick] (3.4, 1.0) -- (4.5, 1.0);
+
+    % Компаньон-модель: параллельные R_экв (G_экв = C/h) и источник тока I_экв
+    \fill (5.3, 1.0) circle (2pt) node[left, font=\small] {$1$};
+    \fill (9.3, 1.0) circle (2pt) node[right, font=\small] {$2$};
+    \draw[thick] (5.3, 1.0) -- (6.0, 1.0);
+    \draw[thick] (8.6, 1.0) -- (9.3, 1.0);
+    \fill (6.0, 1.0) circle (1.8pt);
+    \fill (8.6, 1.0) circle (1.8pt);
+
+    % Верхняя ветвь: резистор G_экв = C/h
+    \draw[thick] (6.0, 1.0) -- (6.0, 1.75) -- (6.7, 1.75);
+    \draw[thick] (6.7, 1.52) rectangle (7.9, 1.98);
+    \draw[thick] (7.9, 1.75) -- (8.6, 1.75) -- (8.6, 1.0);
+    \node[above, font=\footnotesize] at (7.3, 2.02) {$G_{\text{экв}} = C/h$};
+
+    % Нижняя ветвь: источник тока I_экв = C u_n / h (в узлах стрелка от 2 к 1 при разряде u_n>0, i = G*u - I => I направлен от 2 к 1)
+    \draw[thick] (6.0, 1.0) -- (6.0, 0.25) -- (6.9, 0.25);
+    \draw[thick] (7.3, 0.25) circle (0.4);
+    \draw[->, thick] (7.6, 0.25) -- (7.0, 0.25);
+    \draw[thick] (7.7, 0.25) -- (8.6, 0.25) -- (8.6, 1.0);
+    \node[below, font=\footnotesize] at (7.3, -0.22) {$I_{\text{экв}} = \dfrac{C\,u_{C,n}}{h}$};
+\end{tikzpicture}
+\caption{Компаньон-модель линейного конденсатора для неявного метода Эйлера~\cite{pandey2023}}
+\label{fig:companion}
+\end{figure}
+
+Применение неявного метода Эйлера~\eqref{eq:euler_imp} к тестовому уравнению Далквиста~\eqref{eq:dahlquist} даёт $x_{n+1} = (1 - h\lambda)^{-1} x_n$, откуда функция устойчивости равна $R_{\text{неявн}}(z) = (1 - z)^{-1}$~\cite{bulatov2003}. Условие устойчивости $|R_{\text{неявн}}(z)| \le 1$ принимает вид:
+\begin{equation}
+    |1 - h\lambda| \ge 1.
+    \label{eq:stab_imp}
+\end{equation}
+Неравенство~\eqref{eq:stab_imp} выполняется во всей левой полуплоскости $\operatorname{Re}(z) \le 0$ при любом шаге $h > 0$, что означает $A$-\textit{устойчивость} метода. Более того, так как $\lim_{\operatorname{Re}(z) \to -\infty} |R_{\text{неявн}}(z)| = 0$, метод обладает $L$-\textit{устойчивостью}: быстрые затухающие моды жёсткой системы мгновенно подавляются без паразитных колебаний~\cite{biryukov2009, bulatov2003}. Обратной стороной $L$-устойчивости является выраженное \textit{численное затухание} (искусственное демпфирование колебательных процессов при крупном шаге $h$).
+
+\subsection{Сравнительный анализ свойств методов Эйлера}
+
+На рисунке~\ref{fig:stab_regions} сопоставлены области абсолютной устойчивости явного~\eqref{eq:stab_exp} и неявного~\eqref{eq:stab_imp} методов Эйлера в комплексной плоскости $z = h\lambda$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=1.05, >=Stealth]
+    % Левый график: Явный метод Эйлера
+    \begin{scope}[shift={(-3.7, 0)}]
+        \fill[blue!15] (-1, 0) circle (1.0);
+        \draw[thick, blue!80!black] (-1, 0) circle (1.0);
+        \draw[->] (-2.4, 0) -- (1.0, 0) node[right, font=\footnotesize] {$\operatorname{Re}(h\lambda)$};
+        \draw[->] (0, -1.5) -- (0, 1.5) node[above, font=\footnotesize] {$\operatorname{Im}(h\lambda)$};
+        \fill (0,0) circle (1.5pt) node[below right, font=\scriptsize] {$0$};
+        \fill (-2,0) circle (1.5pt) node[below left, font=\scriptsize] {$-2$};
+        \fill (-1,0) circle (1.2pt) node[below, font=\scriptsize] {$-1$};
+        \node[font=\footnotesize, align=center] at (-0.7, -1.95) {а) Явный метод ($|1+h\lambda|\le 1$)};
+    \end{scope}
+
+    % Правый график: Неявный метод Эйлера
+    \begin{scope}[shift={(3.1, 0)}]
+        \fill[red!12] (-2.1, -1.4) rectangle (2.15, 1.4);
+        \fill[white] (1, 0) circle (1.0);
+        \draw[thick, red!75!black] (1, 0) circle (1.0);
+        \draw[->] (-2.2, 0) -- (2.45, 0) node[right, font=\footnotesize] {$\operatorname{Re}(h\lambda)$};
+        \draw[->] (0, -1.5) -- (0, 1.5) node[above, font=\footnotesize] {$\operatorname{Im}(h\lambda)$};
+        \fill (0,0) circle (1.5pt) node[below left, font=\scriptsize] {$0$};
+        \fill (1,0) circle (1.2pt) node[below, font=\scriptsize] {$1$};
+        \fill (2,0) circle (1.2pt) node[below right, font=\scriptsize] {$2$};
+        \node[font=\footnotesize, align=center] at (0.0, -1.95) {б) Неявный метод ($|1-h\lambda|\ge 1$)};
+    \end{scope}
+\end{tikzpicture}
+\caption{Области абсолютной устойчивости методов Эйлера в плоскости $z = h\lambda$~\cite{bulatov2003}}
+\label{fig:stab_regions}
+\end{figure}
+
+Обобщённое сопоставление характеристик явного и неявного методов Эйлера по критериям вычислительной математики и теории САПР~\cite{kazennov2017, biryukov2009, bulatov2003, patil2023} приведено в таблице~\ref{tab:euler_cmp}.
+
+\begin{table}[H]
+\caption{Сравнение характеристик явного и неявного методов Эйлера~\cite{kazennov2017, biryukov2009, patil2023}}
+\label{tab:euler_cmp}
+\small
+\begin{tabularx}{\textwidth}{|L{4.1cm}|L{5.2cm}|Y|}
+\hline
+\textbf{Критерий сравнения} & \textbf{Явный метод Эйлера} & \textbf{Неявный метод Эйлера} \\
+\hline
+Порядок точности & Первый ($O(h)$ глобально) & Первый ($O(h)$ глобально) \\
+\hline
+Устойчивость & Условная ($|1 + h\lambda| \le 1$) & Безусловная ($A$- и $L$-устойчив) \\
+\hline
+Трудоёмкость одного шага & Минимальная: прямое вычисление $\mathbf{f}(\mathbf{x}_n, t_n)$ & Высокая: метод Ньютона и решение СЛАУ на шаге \\
+\hline
+Применимость к жёстким цепям & Неэффективен ($h \le 2\tau_{\min}$) & Эффективен (шаг не ограничен $\tau_{\min}$) \\
+\hline
+Численное затухание & Отсутствует (склонность к раскачке) & Выраженное демпфирование быстрых колебаний \\
+\hline
+\end{tabularx}
+\end{table}
+
+% =========================================================
+% РАЗДЕЛ 3
+% =========================================================
+\section{Расчётный пример анализа $RC$-цепи и оценка точности}
+
+\subsection{Постановка расчётной задачи}
+
+Рассмотрим переходный процесс разряда конденсатора $C = 10~\text{пФ}$ через резистор $R = 1~\text{кОм}$ при начальном напряжении $u_C(0) = 5{,}000~\text{В}$ и нулевом внешнем воздействии. Постоянная времени цепи равна $\tau = R C = 10^3 \cdot 10^{-11} = 10~\text{нс}$, а уравнение состояния имеет вид:
+\begin{equation}
+    \frac{du_C}{dt} = -\frac{1}{\tau}\,u_C(t) = \lambda\,u_C(t), \qquad \lambda = -\frac{1}{\tau} = -10^8~\text{с}^{-1},
+    \label{eq:rc_ode}
+\end{equation}
+где $u_C(t)$ — напряжение на конденсаторе (В); $\tau$ — постоянная времени цепи (с). Точное аналитическое решение задачи~\eqref{eq:rc_ode} записывается в виде:
+\begin{equation}
+    u_C(t) = u_C(0)\,e^{-t/\tau} = 5\,e^{-t/\tau}~\text{В} \quad (\text{при }\tau = 10~\text{нс}).
+    \label{eq:rc_exact}
+\end{equation}
+
+В соответствии с~\eqref{eq:step_limit} предел устойчивости явного метода Эйлера для данной цепи равен $h_{\text{крит}} = 2\tau = 20~\text{нс}$. Проведём расчёт первых трёх шагов для двух режимов: $h_1 = 5~\text{нс} < h_{\text{крит}}$ (область устойчивости обоих методов) и $h_2 = 25~\text{нс} > h_{\text{крит}}$ (область неустойчивости явного метода).
+
+\subsection{Численное сравнение при различных шагах интегрирования}
+
+Для уравнения~\eqref{eq:rc_ode} рекуррентные формулы явного~\eqref{eq:euler_exp} и неявного~\eqref{eq:euler_imp} методов Эйлера принимают вид:
+\begin{equation}
+    u_{n+1}^{\text{явн}} = \left(1 - \frac{h}{\tau}\right) u_n^{\text{явн}}, \qquad
+    u_{n+1}^{\text{неявн}} = \frac{1}{1 + h/\tau}\,u_n^{\text{неявн}}.
+    \label{eq:rc_rec}
+\end{equation}
+
+При $h_1 = 5~\text{нс}$ ($h_1 / \tau = 0{,}5$) множители перехода равны $1 - 0{,}5 = 0{,}5$ для явного метода и $(1 + 0{,}5)^{-1} = 2/3 \approx 0{,}6667$ для неявного. При крупном шаге $h_2 = 25~\text{нс}$ ($h_2 / \tau = 2{,}5$) явный метод даёт коэффициент $1 - 2{,}5 = -1{,}5$ (смена знака и рост амплитуды в $1{,}5$ раза на каждом шаге), а неявный — $(1 + 2{,}5)^{-1} = 1/3{,}5 \approx 0{,}2857$. Результаты вычислений по~\eqref{eq:rc_exact} и~\eqref{eq:rc_rec}, а также относительные погрешности $\delta = |u_n - u_C(t_n)| / u_C(t_n) \cdot 100\,\%$ сведены в таблицу~\ref{tab:rc_calc}.
+
+\begin{table}[H]
+\caption{Результаты интегрирования уравнения разряда $RC$-цепи}
+\label{tab:rc_calc}
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\textbf{Шаг $h$} & \textbf{Время $t_n$, нс} & \textbf{Точное $u_C$, В} & \textbf{Явный метод, В ($\delta$)} & \textbf{Неявный метод, В ($\delta$)} \\
+\hline
+\multirow{4}{*}{$h_1 = 5~\text{нс}$} & $0$ & $5{,}000$ & $5{,}000$ ($0\,\%$) & $5{,}000$ ($0\,\%$) \\
+ & $5$ & $3{,}033$ & $2{,}500$ ($17{,}6\,\%$) & $3{,}333$ ($9{,}9\,\%$) \\
+ & $10$ & $1{,}839$ & $1{,}250$ ($32{,}0\,\%$) & $2{,}222$ ($20{,}8\,\%$) \\
+ & $15$ & $1{,}116$ & $0{,}625$ ($44{,}0\,\%$) & $1{,}481$ ($32{,}8\,\%$) \\
+\hline
+\multirow{4}{*}{$h_2 = 25~\text{нс}$} & $0$ & $5{,}000$ & $5{,}000$ ($0\,\%$) & $5{,}000$ ($0\,\%$) \\
+ & $25$ & $0{,}410$ & $-7{,}500$ ($1927\,\%$) & $1{,}429$ ($248\,\%$) \\
+ & $50$ & $0{,}034$ & $+11{,}250$ ($>10^4\,\%$) & $0{,}408$ ($1112\,\%$) \\
+ & $75$ & $0{,}003$ & $-16{,}875$ ($>10^5\,\%$) & $0{,}117$ ($4117\,\%$) \\
+\hline
+\end{tabular}
+\end{table}
+
+Примечание — В таблице~\ref{tab:rc_calc} для случая $h_1 = 5~\text{нс}$ явный метод занижает кривую разряда, а неявный — завышает её (замедляя скорость апериодического спада), однако относительная погрешность неявного метода примерно в $1{,}5$ раза ниже.
+
+На рисунке~\ref{fig:rc_plot} графически показаны кривые переходного процесса, демонстрирующие расходимость явного метода при $h_2 = 25~\text{нс}$ и монотонную устойчивость неявного метода.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.90\textwidth,
+    height=11.0cm,
+    xlabel={Время $t$, нс},
+    ylabel={Напряжение $u_C$, В},
+    xmin=0, xmax=75,
+    ymin=-18, ymax=13,
+    grid=both,
+    grid style={dashed, gray!35},
+    legend pos=south west,
+    legend style={font=\scriptsize, cells={anchor=west}}
+]
+    \addplot[black, very thick, domain=0:75, samples=80] {5*exp(-x/10)};
+    \addlegendentry{Точное решение $5e^{-t/\tau}$}
+
+    \addplot[blue!80!black, thick, mark=*, mark size=1.8pt] coordinates {(0,5)(5,2.5)(10,1.25)(15,0.625)};
+    \addlegendentry{Явный Эйлер ($h=5$ нс)}
+
+    \addplot[red!75!black, thick, mark=square*, mark size=1.8pt] coordinates {(0,5)(5,3.333)(10,2.222)(15,1.481)};
+    \addlegendentry{Неявный Эйлер ($h=5$ нс)}
+
+    \addplot[blue!60!cyan, thick, dashed, mark=triangle*, mark size=2.2pt] coordinates {(0,5)(25,-7.5)(50,11.25)(75,-16.875)};
+    \addlegendentry{Явный Эйлер ($h=25$ нс, неустойчив)}
+
+    \addplot[orange!85!black, thick, densely dotted, mark=diamond*, mark size=2.2pt] coordinates {(0,5)(25,1.429)(50,0.408)(75,0.117)};
+    \addlegendentry{Неявный Эйлер ($h=25$ нс, устойчив)}
+\end{axis}
+\end{tikzpicture}
+\caption{Сравнение решений задачи разряда $RC$-цепи методами Эйлера}
+\label{fig:rc_plot}
+\end{figure}
+
+Если же цепь имеет жёсткость $S_{\text{ж}} = 10^5$ (например, $\tau_1 = 1~\text{нс}$ и $\tau_2 = 100~\text{мкс}$), то для моделирования на интервале $[0, 5\tau_2] = [0, 500~\text{мкс}]$ явный метод Эйлера требует $h \le 2~\text{нс}$, что даёт не менее $N_{\text{явн}} = 500~\text{мкс} / 2~\text{нс} = 2{,}5 \cdot 10^5$ шагов. Неявный метод с адаптивным шагом проходит быстрый участок за 10–20 шагов, затем увеличивает шаг до нескольких микросекунд и завершает расчёт всего за несколько десятков шагов~\cite{patil2023, pandey2023}.
+
+% =========================================================
+% РАЗДЕЛ 4
+% =========================================================
+\section{Место методов Эйлера в современных САПР ИС}
+
+В сквозном маршруте проектирования ИС численное интегрирование дифференциальных уравнений занимает ключевое место на этапе схемотехнического проектирования (до и после экстракции паразитных $RC$-элементов топологии)~\cite{kazennov2017}. При этом в реальных промышленных и учебных САПР применяются не только базовые схемы Эйлера, но и их комбинация с методами более высокого порядка (таблица~\ref{tab:eda_methods})~\cite{kazennov2017, biryukov2009, patil2023, pandey2023}.
+
+\begin{table}[H]
+\caption{Методы интегрирования ОДУ в современных САПР ИС~\cite{kazennov2017, biryukov2009, patil2023, pandey2023}}
+\label{tab:eda_methods}
+\small
+\begin{tabularx}{\textwidth}{|L{3.7cm}|L{2.9cm}|L{4.4cm}|Y|}
+\hline
+\textbf{Метод интегрирования} & \textbf{Порядок и устойчивость} & \textbf{Программная реализация в САПР} & \textbf{Назначение в маршруте ИС} \\
+\hline
+Явный метод Эйлера & $p = 1$, условно устойчив & Учебные пакеты, Fast-SPICE оценки задержек & Экспресс-оценка нежёстких слабосвязанных цепей \\
+\hline
+Неявный метод Эйлера & $p = 1$, $A$- и $L$-устойчив & SPICE (Symica DE, Spectre — опция \texttt{euler}; NGSPICE, HSPICE — метод Гира 1-го порядка) & Стартовые шаги, прохождение разрывов и импульсных фронтов \\
+\hline
+Метод трапеций (\textit{Trapezoidal}) & $p = 2$, $A$-устойчив (не $L$-устойчив) & Базовый метод в SPICE, Spectre, Symica DE & Высокоточный анализ колебательных и аналоговых схем \\
+\hline
+Методы Гира (BDF 2–6 порядков) & $p = 2\text{--}6$, жёстко устойчив & Опция \texttt{METHOD=GEAR} в SPICE и Symica DE & Расчёт жёстких СБИС после $RC$-экстракции \\
+\hline
+\end{tabularx}
+\end{table}
+
+В классических симуляторах семейства SPICE (включая NGSPICE~\cite{patil2023}), системах Cadence~\cite{pandey2023} и отечественной системе схемотехнического проектирования \textit{Symica DE} неявный метод Эйлера играет две незаменимые роли:
+\begin{enumerate}
+    \item \textit{запуск многошаговых методов (Гира порядка $k \ge 2$)} — в начальной точке $t_0$ отсутствуют значения решения в предыдущих узлах, поэтому первые шаги интегрирования выполняются одношаговым неявным методом Эйлера;
+    \item \textit{подавление численного «звона» (trapezoidal ringing)}: метод трапеций второго порядка, являющийся основным в SPICE, уступает в устойчивости неявному методу Эйлера и ФДН~\cite{biryukov2009} ($R_{\text{трап}}(-\infty) = -1$), порождая незатухающие осцилляции на крутых фронтах и разрывах; переключение на неявный метод Эйлера подавляет эти артефакты за 1–2 шага~\cite{biryukov2009, patil2023}.
+\end{enumerate}
+
+Таким образом, несмотря на первый порядок точности, именно неявный метод Эйлера служит надёжным фундаментом современных промышленных САПР (Synopsys HSPICE, Cadence~\cite{pandey2023}, NGSPICE~\cite{patil2023}, Symica DE), тогда как явный метод Эйлера применяется преимущественно в теоретическом анализе и для нежёстких вспомогательных подзадач~\cite{kazennov2017, patil2023}.
+
+\clearpage
+
+% =========================================================
+% ЗАКЛЮЧЕНИЕ
+% =========================================================
+\section*{Заключение}
+\addcontentsline{toc}{section}{Заключение}
+
+В ходе выполнения реферата проведено исследование математических основ, свойств устойчивости и практического применения явного и неявного методов Эйлера в САПР интегральных схем. Поставленные задачи решены в полном объёме, что позволяет сформулировать следующие выводы:
+
+\begin{enumerate}
+    \item Задачи анализа переходных процессов в САПР ИС сводятся к решению задачи Коши для жёстких систем нелинейных ОДУ, в которых разброс постоянных времени $S_{\text{ж}}$ достигает $10^6$ и выше, что делает устойчивость метода интегрирования критическим требованием.
+    \item Явный и неявный методы Эйлера имеют одинаковый первый порядок точности $O(h)$, но принципиально различаются по устойчивости и стоимости шага: явный метод требует лишь однократного вычисления правой части, но условно устойчив ($h \le 2\tau_{\min}$); неявный метод требует решения СЛАУ и итераций Ньютона (через компаньон-модели реактивных элементов), но является $A$- и $L$-устойчивым.
+    \item Расчётный пример разряда $RC$-цепи ($\tau = 10~\text{нс}$) подтвердил, что при $h = 5~\text{нс}$ погрешность неявного метода ниже ($9{,}9\,\%$ против $17{,}6\,\%$ на первом шаге), а при превышении порога $h = 25~\text{нс} > 2\tau$ явный метод катастрофически расходится, тогда как неявный сохраняет монотонно затухающее решение.
+    \item В современных САПР схемотехнического проектирования (SPICE, Spectre, Symica DE) неявный метод Эйлера применяется как базовый стартовый алгоритм для методов Гира и надёжный инструмент подавления колебаний на фронтах, обеспечивая устойчивость расчёта жёстких СБИС.
+\end{enumerate}
+
+\clearpage
+
+% =========================================================
+% СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ
+% =========================================================
+\renewcommand{\refname}{Список использованных источников}
+\begin{thebibliography}{9}
+\addcontentsline{toc}{section}{Список использованных источников}
+\setlength{\itemsep}{0pt}
+\setlength{\parsep}{0pt}
+\setlength{\parskip}{0pt}
+
+\bibitem{kazennov2017}
+Разработка САПР : вводный курс лекций / Г.~Г.~Казённов, В.~И.~Петраков, Д.~А.~Булах, Т.~Д.~Жукова ; Национальный исследовательский университет «МИЭТ». – Москва : МИЭТ, 2017. – 80~с. – URL: \url{https://studfile.net/preview/15587770/} (дата обращения: 08.12.2026).
+
+\bibitem{biryukov2009}
+Бирюков, В.~Н. Использование формул дифференцирования назад в одношаговом методе второго порядка точности / В.~Н.~Бирюков // Математическое моделирование. – 2009. – Т.~21, №~10. – С.~107–110. – URL: \url{https://www.mathnet.ru/links/801f0d1d81d15c58a7aeb9578c03744e/mm2895.pdf} (дата обращения: 08.12.2026).
+
+\bibitem{bulatov1994}
+Булатов, М.~В. О преобразовании алгебро-дифференциальных систем уравнений / М.~В.~Булатов // Журнал вычислительной математики и математической физики. – 1994. – Т.~34, №~3. – С.~360–372. – URL: \url{https://www.mathnet.ru/links/7912aec69cd016daa4c8eb21dcfdf305/zvmmf2587.pdf} (дата обращения: 08.12.2026).
+
+\bibitem{bulatov2003}
+Булатов, М.~В. О построении 1-стадийного $L$-устойчивого метода второго порядка / М.~В.~Булатов // Дифференциальные уравнения. – 2003. – Т.~39, №~4. – С.~554–556. – URL: \url{https://www.mathnet.ru/links/3c6407a23e0a136ee877c4fc0747ce17/de10827.pdf} (дата обращения: 08.12.2026).
+
+\bibitem{patil2023}
+Patil, M.~B. Circuit simulation using explicit methods / M.~B.~Patil, V.~V.~S.~Pavan~Kumar~Hari. – 2023. – 13~p. – e-print arXiv:2301.04595. – URL: \url{https://arxiv.org/abs/2301.04595} (дата обращения: 08.12.2026).
+
+\bibitem{pandey2023}
+Pandey, A. Tutorial: Circuit-based Electromagnetic Transient Simulation / A.~Pandey. – 2023. – 24~p. – e-print arXiv:2212.12368. – URL: \url{https://arxiv.org/abs/2212.12368} (дата обращения: 08.12.2026).
+
+\end{thebibliography}
+
+\end{document}

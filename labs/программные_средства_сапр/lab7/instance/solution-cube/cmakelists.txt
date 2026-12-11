@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.16)
+
+include_directories(${CMAKE_CURRENT_LIST_DIR}/../../shared)
+
+add_executable(solution-cube main.cpp)
+
+target_link_libraries(solution-cube PRIVATE engine_lib GLUT::GLUT)
+
+add_custom_command(TARGET solution-cube POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "$<TARGET_FILE:GLUT::GLUT>"
+        "$<TARGET_FILE_DIR:solution-cube>"
+    VERBATIM)
