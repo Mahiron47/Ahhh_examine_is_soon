@@ -6,12 +6,56 @@ class Component : public IgraphicLayout<LayoutT> {
     std::string _instance_name;
     bool        _is_placed;
     bool        _is_highlighted;
+    Point<u32>  _component_position;
+    DieArea     _die_area;
+    Point<f64>  _macro_size;
 
     static constexpr void apply_orientation(const std::string& orientation, Point<f64>& size) {
         if (orientation == "W"  || orientation == "E" ||
             orientation == "FW" || orientation == "FE") {
             std::swap(size.x, size.y);
         }
+    }
+
+    static Point<f64> get_macro_size(const DefComponent& component, const LefDataPackage& lef_data) {
+        const LefMacro& macro = lef_data.macros.at(component.macro_name);
+        Point<f64> size {
+            .x = macro.width * lef_data.database_microns,
+            .y = macro.height * lef_data.database_microns
+        };
+        apply_orientation(component.orientation, size);
+        return size;
+    }
+
+    static GraphicPositionExtentPackage calculate_layout(const GraphicPositionExtentPackage& parent_layout,
+                                                          const DieArea& die_area,
+                                                          const Point<u32>& component_position,
+                                                          const Point<f64>& macro_size) {
+        const Point<f64> parent_size {
+            .x = sc<f64>(parent_layout.width),
+            .y = sc<f64>(parent_layout.height)
+        };
+        const f64 scale = std::min(parent_size.x / die_area.width(),
+                                   parent_size.y / die_area.height());
+        const Point<f64> offset {
+            .x = parent_layout.pos_x + (parent_size.x - die_area.width() * scale) * 0.5,
+            .y = parent_layout.pos_y + (parent_size.y - die_area.height() * scale) * 0.5
+        };
+        const Point<f64> screen_pos {
+            .x = offset.x + (sc<f64>(component_position.x) - die_area.top_left.x) * scale,
+            .y = offset.y + (die_area.bottom_right.y - (sc<f64>(component_position.y) + macro_size.y)) * scale
+        };
+        const Point<f64> screen_size {
+            .x = std::max(sc<f64>(2.0), macro_size.x * scale),
+            .y = std::max(sc<f64>(2.0), macro_size.y * scale)
+        };
+
+        return GraphicPositionExtentPackage {
+            .pos_x = sc<u32>(std::round(screen_pos.x)),
+            .pos_y = sc<u32>(std::round(screen_pos.y)),
+            .width = sc<u32>(std::round(screen_size.x)),
+            .height = sc<u32>(std::round(screen_size.y))
+        };
     }
 
     void draw_instance_name(HDC h_dc, const GraphicPositionExtentPackage& position_extent) {
@@ -35,51 +79,26 @@ class Component : public IgraphicLayout<LayoutT> {
 
 public:
     Component(const LayoutT& parent_layout,
-           const DieArea& die_area,
-           const DefComponent& component, 
-           const LefDataPackage& lef_data) : IgraphicLayout<LayoutT>([parent_layout, die_area, component, lef_data]() -> LayoutT {
-                                                LefMacro macro = lef_data.macros.at(component.macro_name);
-
-                                                Point<f64> parent_size = Point<f64> {
-                                                    .x = sc<f64>(parent_layout.width),
-                                                    .y = sc<f64>(parent_layout.height)
-                                                }; 
-                                             
-                                                f64 scale = std::min(parent_size.x / die_area.width(), 
-                                                                     parent_size.y / die_area.height());
-
-                                                Point<f64> offset = Point<f64> {
-                                                    .x = parent_layout.pos_x + (parent_size.x - die_area.width() * scale) * 0.5,
-                                                    .y = parent_layout.pos_y + (parent_size.y - die_area.height() * scale) * 0.5
-                                                };
-                                             
-                                                Point<f64> macro_size = Point<f64> {
-                                                    .x = macro.width  * lef_data.database_microns,
-                                                    .y = macro.height * lef_data.database_microns
-                                                };
-
-                                                Component::apply_orientation(component.orientation, macro_size);
-
-                                                Point<f64> screen_pos = Point<f64> {
-                                                    .x = offset.x + (component.position.x - die_area.top_left.x) * scale,
-                                                    .y = offset.y + (die_area.bottom_right.y - (component.position.y + macro_size.y)) * scale
-                                                };
-
-                                                Point<f64> screen_size = Point<f64> {
-                                                    .x = std::max(sc<f64>(2.0), macro_size.x * scale),
-                                                    .y = std::max(sc<f64>(2.0), macro_size.y * scale)
-                                                };
-
-                                                return GraphicPositionExtentPackage {
-                                                    .pos_x = sc<u32>(std::round(screen_pos.x)),
-                                                    .pos_y = sc<u32>(std::round(screen_pos.y)),
-                                                    .width = sc<u32>(std::round(screen_size.x)),
-                                                    .height = sc<u32>(std::round(screen_size.y))
-                                                };
-                                             }(), RGB(0, 0, 0)),
+              const DieArea& die_area,
+              const DefComponent& component,
+              const LefDataPackage& lef_data) : IgraphicLayout<LayoutT>(calculate_layout(
+                                                    parent_layout,
+                                                    die_area,
+                                                    component.position,
+                                                    get_macro_size(component, lef_data)),
+                                                RGB(0, 0, 0)),
                                              _instance_name(component.instance_name),
                                              _is_placed(component.status == "PLACED" || component.status == "FIXED"),
-                                             _is_highlighted(false) {}
+                                             _is_highlighted(false),
+                                             _component_position(component.position),
+                                             _die_area(die_area),
+                                             _macro_size(get_macro_size(component, lef_data)) {}
+
+    void update_layout(const GraphicPositionExtentPackage& parent_layout,
+                       const WindowExtentPackage& window_extent) {
+        this->set_layout(calculate_layout(parent_layout, _die_area, _component_position, _macro_size),
+                         window_extent);
+    }
 
     bool check_name(const std::string& name) const {
         return _instance_name == name;

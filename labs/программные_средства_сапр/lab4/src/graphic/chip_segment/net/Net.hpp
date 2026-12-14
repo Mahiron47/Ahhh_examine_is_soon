@@ -4,6 +4,8 @@
 struct NetSegmentGraphicPackage {
     Point<u32> source;
     Point<u32> target;
+    Point<u32> source_coordinate;
+    Point<u32> target_coordinate;
     COLORREF   layer;
     u32        thickness;
 };
@@ -167,6 +169,8 @@ public:
                 _segments.push_back(NetSegmentGraphicPackage {
                     .source = translate_coords(routing.source),
                     .target = translate_coords(routing.target),
+                    .source_coordinate = routing.source,
+                    .target_coordinate = routing.target,
                     .layer = this->get_layer_color(routing.layer),
                     .thickness = this->get_wire_thickness(lef_data.layers.at(routing.layer))
                 });
@@ -175,6 +179,8 @@ public:
                 _segments.push_back(NetSegmentGraphicPackage {
                     .source = translate_coords(contact.source),
                     .target = translate_coords(contact.source),
+                    .source_coordinate = contact.source,
+                    .target_coordinate = contact.source,
                     .layer = this->get_layer_color(contact.layer),
                     .thickness = this->get_wire_thickness(lef_data.layers.at(contact.layer))
                 });
@@ -185,6 +191,48 @@ public:
                 if (macro->check_name(connection.instance_name)) {
                     _components.push_back(macro);
     }   }   }   }
+
+    void update_layout(const GraphicPositionExtentPackage& parent_layout,
+                       const DieArea& die_area,
+                       const WindowExtentPackage& window_extent) {
+        const Point<f64> parent_size {
+            .x = sc<f64>(parent_layout.width),
+            .y = sc<f64>(parent_layout.height)
+        };
+        const f64 scale = std::min(parent_size.x / die_area.width(),
+                                   parent_size.y / die_area.height());
+        const Point<f64> offset {
+            .x = parent_layout.pos_x + (parent_size.x - die_area.width() * scale) * 0.5,
+            .y = parent_layout.pos_y + (parent_size.y - die_area.height() * scale) * 0.5
+        };
+        const auto translate_coords = [die_area, offset, scale](const Point<u32>& point) {
+            return Point<u32> {
+                .x = sc<u32>(std::round(offset.x + (sc<f64>(point.x) - die_area.top_left.x) * scale)),
+                .y = sc<u32>(std::round(offset.y + (die_area.bottom_right.y - sc<f64>(point.y)) * scale))
+            };
+        };
+
+        Point<u32> minimum { .x = MAXUINT32, .y = MAXUINT32 };
+        Point<u32> maximum { .x = 0, .y = 0 };
+        for (auto& segment : _segments) {
+            segment.source = translate_coords(segment.source_coordinate);
+            segment.target = translate_coords(segment.target_coordinate);
+
+            minimum.x = std::min({ minimum.x, segment.source.x, segment.target.x });
+            minimum.y = std::min({ minimum.y, segment.source.y, segment.target.y });
+            maximum.x = std::max({ maximum.x, segment.source.x, segment.target.x });
+            maximum.y = std::max({ maximum.y, segment.source.y, segment.target.y });
+        }
+
+        if (_segments.empty()) return;
+
+        this->set_layout(GraphicPositionExtentPackage {
+            .pos_x = minimum.x,
+            .pos_y = minimum.y,
+            .width = std::max(sc<u32>(2), maximum.x - minimum.x),
+            .height = std::max(sc<u32>(2), maximum.y - minimum.y)
+        }, window_extent);
+    }
 
     void send_message(Point<u32> mouse_position, Message message, const WindowExtentPackage& actual_paint_window_extent) override;
 

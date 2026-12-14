@@ -5,6 +5,8 @@ struct PlotDataPack {
     std::string name;
     POINT*  points;
     u32 num_points;
+    double x_scale;
+    double y_scale;
 };
 
 #define PlotData PlotData_T*
@@ -13,21 +15,28 @@ class PlotData_T {
     std::string _name;
     POINT*  _points;
     u32 _num_points;
+    double _x_scale;
+    double _y_scale;
 
     PlotData_T(std::string name, 
              POINT* points, 
-             u32 num_points) : _name(name),
+             u32 num_points,
+             double x_scale,
+             double y_scale) : _name(name),
                                _points(points),
-                               _num_points(num_points) {}
+                               _num_points(num_points),
+                               _x_scale(x_scale),
+                               _y_scale(y_scale) {}
 
 public:
     static PlotData init(PlotData instance);
-    static PlotData init(std::string name, POINT* points, u32 num_points);
+    static PlotData init(std::string name, POINT* points, u32 num_points,
+                         double x_scale = 1000000.0, double y_scale = 1000000.0);
     static void destroy(PlotData instance);
 
     constexpr PlotDataPack get_data() const noexcept {
         return PlotDataPack { 
-            _name, _points, _num_points 
+            _name, _points, _num_points, _x_scale, _y_scale
         };
     }
 
@@ -56,7 +65,9 @@ public:
     }*/
     PlotData_T(const PlotData_T& other) : _name(std::string(other._name)),
                                           _points(new POINT[other._num_points]),
-                                          _num_points(other._num_points) {
+                                          _num_points(other._num_points),
+                                          _x_scale(other._x_scale),
+                                          _y_scale(other._y_scale) {
         for (u32 i = 0; i < _num_points; ++i) {
             _points[i] = other._points[i];
         }
@@ -86,8 +97,8 @@ inline PlotData PlotData_T::init(PlotData instance) {
     return new PlotData_T(*instance);
 }
 
-inline PlotData PlotData_T::init(std::string name, POINT* points, u32 num_points) {
-    return new PlotData_T(name, points, num_points);
+inline PlotData PlotData_T::init(std::string name, POINT* points, u32 num_points, double x_scale, double y_scale) {
+    return new PlotData_T(name, points, num_points, x_scale, y_scale);
 }
 
 inline void PlotData_T::destroy(PlotData instance) {

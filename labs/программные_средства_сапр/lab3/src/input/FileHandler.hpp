@@ -1,6 +1,9 @@
 #ifndef FILE_HANDLER_HPP
 #define FILE_HANDLER_HPP
 
+#include <cmath>
+#include <vector>
+
 #include "input/plot_data/PlotData.hpp"
 
 #define FileHandler FileHandler_T*
@@ -8,6 +11,7 @@
 class FileHandler_T {
     const std::filesystem::path* _folder_path;
     std::deque<PlotData> _plot_datas;
+    std::string _loaded_file_name;
 
     FileHandler_T(const std::filesystem::path* folder_path,
                   std::deque<PlotData> plot_datas = std::deque<PlotData>()) : _folder_path(folder_path),
@@ -17,10 +21,14 @@ public:
     static FileHandler init(const std::filesystem::path&);
     static void destroy(FileHandler);
 
-    std::deque<PlotData>& execute_file_peeker(HWND);
+    bool execute_file_peeker(HWND);
 
     std::deque<PlotData>& get_plot_data() noexcept {
         return _plot_datas;
+    }
+
+    const std::string& get_loaded_file_name() const noexcept {
+        return _loaded_file_name;
     }
 
    ~FileHandler_T() {
@@ -30,7 +38,8 @@ public:
         }
     }
     FileHandler_T(FileHandler_T&& other) noexcept : _folder_path(other._folder_path),
-                                                    _plot_datas(other._plot_datas) {
+                                                    _plot_datas(other._plot_datas),
+                                                    _loaded_file_name(std::move(other._loaded_file_name)) {
         other._folder_path = nullptr;
         other._plot_datas = std::deque<PlotData>();
     }
@@ -39,6 +48,7 @@ public:
 
         _folder_path = other._folder_path;
         _plot_datas = other._plot_datas;
+        _loaded_file_name = std::move(other._loaded_file_name);
 
         other._folder_path = nullptr;
         other._plot_datas = std::deque<PlotData>();
@@ -57,7 +67,7 @@ inline void FileHandler_T::destroy(FileHandler handler) {
     delete handler;
 }
 
-inline std::deque<PlotData>& FileHandler_T::execute_file_peeker(HWND h_wnd) {
+inline bool FileHandler_T::execute_file_peeker(HWND h_wnd) {
     wchar_t file_path[MAX_PATH] = {};
     OPENFILENAMEW ofn;
 
@@ -92,61 +102,128 @@ inline std::deque<PlotData>& FileHandler_T::execute_file_peeker(HWND h_wnd) {
     if (GetOpenFileNameW(&ofn)) {
         MessageBoxW(h_wnd, ofn.lpstrFile, L"Имя файла", MB_OK);
     } else {
-        return _plot_datas;
+        return false;
     }
 
     std::ifstream file(file_path);
-    
+
     if (!file.is_open()) throw std::runtime_error("FileHandler_T::init : failed to open plot data file.");
-    
+
+    for (auto& plot_data : _plot_datas) {
+        PlotData_T::destroy(plot_data);
+    }
     _plot_datas.clear();
 
-    u32 num_plots;
-    file >> num_plots;
+    std::string token;
+    u32 num_plots = 0;
 
-    std::string* names = new std::string[num_plots];
-
-    for (u32 i = 0; i < num_plots; ++i) {
-        std::getline(file >> std::ws, names[i]);
+    if (!(file >> token) || token != "header") {
+        throw std::runtime_error("FileHandler_T::init : missing header.");
+    }
+    if (!(file >> num_plots) || num_plots == 0) {
+        throw std::runtime_error("FileHandler_T::init : invalid plot count.");
+    }
+    if (!(file >> token) || token != "names") {
+        throw std::runtime_error("FileHandler_T::init : missing names section.");
     }
 
-    std::deque<POINT*> points;
+    std::deque<std::string> names;
+    while (file >> token && token != "values") {
+        names.push_back(std::move(token));
+    }
 
-    LONG x_value;
-    while (file >> x_value) {
-        points.push_back(new POINT[num_plots]);
+    if (names.size() != num_plots) {
+        throw std::runtime_error("FileHandler_T::init : count of names don't match.");
+    }
+    if (token != "values") {
+        throw std::runtime_error("FileHandler_T::init : missing values section.");
+    }
 
-        for (u32 i = 0; i < num_plots; ++i) {
-            LONG y_value;
+    std::deque<std::vector<double>> rows;
+    std::vector<double> scales(num_plots + 1, 1000000.0);
 
-            if (!(file >> y_value)) {
-                throw std::runtime_error("FileHandler_T::init : count of Y values don't match.");
+    auto update_scale = [](double scale, const std::string& value) {
+        const std::size_t exponent_pos = value.find_first_of("eE");
+        if (exponent_pos == std::string::npos) return scale;
+
+        try {
+            const i32 exponent = std::stoi(value.substr(exponent_pos + 1));
+            if (exponent < 0) {
+                long double scientific_scale = std::pow(10.0L, -static_cast<long double>(exponent));
+                if (scientific_scale > scale) scale = static_cast<double>(scientific_scale);
+            }
+        } catch (const std::exception&) {}
+
+        return scale;
+    };
+
+    while (file >> token && token != "end") {
+        std::vector<double> row;
+        row.reserve(num_plots + 1);
+
+        for (u32 i = 0; i <= num_plots; ++i) {
+            if (i != 0) {
+                if (!(file >> token) || token == "end") {
+                    throw std::runtime_error("FileHandler_T::init : count of Y values don't match.");
+                }
             }
 
-            points.back()[i] = POINT {
-                .x = x_value,
-                .y = y_value
-            };
+            std::size_t parsed = 0;
+            double value;
+            try {
+                value = std::stod(token, &parsed);
+            } catch (const std::exception&) {
+                throw std::runtime_error("FileHandler_T::init : invalid numeric value.");
+            }
+            if (parsed != token.size()) {
+                throw std::runtime_error("FileHandler_T::init : invalid numeric value.");
+            }
+
+            scales[i] = update_scale(scales[i], token);
+            row.push_back(value);
         }
+        rows.push_back(std::move(row));
     }
+
+    if (rows.empty()) {
+        throw std::runtime_error("FileHandler_T::init : plot data is empty.");
+    }
+
+    for (u32 column = 0; column <= num_plots; ++column) {
+        long double max_absolute_value = 0.0L;
+        for (const auto& row : rows) {
+            max_absolute_value = std::max(max_absolute_value,
+                std::abs(static_cast<long double>(row[column])));
+        }
+        if (max_absolute_value == 0.0L) continue;
+
+        const long double max_scale = static_cast<long double>(LONG_MAX) / max_absolute_value;
+        scales[column] = std::min(scales[column], static_cast<double>(max_scale));
+    }
+
+    const auto to_long = [](double value, double scale) {
+        long double scaled = static_cast<long double>(value) * static_cast<long double>(scale);
+        if (scaled > static_cast<long double>(LONG_MAX)) return LONG_MAX;
+        if (scaled < static_cast<long double>(LONG_MIN)) return LONG_MIN;
+        return static_cast<LONG>(std::llround(scaled));
+    };
 
     for (u32 i = 0; i < num_plots; ++i) {
-        POINT* temp = new POINT[points.size()];
-        
-        for (u32 j = 0; j < points.size(); ++j) {
-            temp[j] = points[j][i];
+        POINT* points = new POINT[rows.size()];
+
+        for (u32 j = 0; j < rows.size(); ++j) {
+            points[j] = POINT {
+                .x = to_long(rows[j][0], scales[0]),
+                .y = to_long(rows[j][i + 1], scales[i + 1])
+            };
         }
 
-        _plot_datas.push_back(PlotData_T::init(std::move(names[i]), temp, points.size()));
+        _plot_datas.push_back(PlotData_T::init(std::move(names[i]), points, sc<u32>(rows.size()),
+                                               scales[0], scales[i + 1]));
     }
 
-    delete[] names;
-
-    for (auto& elem : points) {
-        delete[] elem;
-    }
-
-    return _plot_datas;
+    _loaded_file_name = std::filesystem::path(file_path).filename().string();
+    return true;
 }
 
 #endif // FILE_HANDLER_HPP

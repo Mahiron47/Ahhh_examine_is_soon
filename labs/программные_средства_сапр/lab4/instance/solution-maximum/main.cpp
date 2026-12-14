@@ -26,10 +26,10 @@ int WINAPI WinMain(HINSTANCE h_instance, HINSTANCE, LPSTR, int n_cmd_show) {
             counter++;
 
             auto* chip_box = new ChipBox(GraphicShiftPackage {
-                .left_border_shift   = 30,
-                .right_border_shift  = 30,
-                .top_border_shift    = 30,
-                .bottom_border_shift = 50
+                .left_border_shift   = 10,
+                .right_border_shift  = 10,
+                .top_border_shift    = 10,
+                .bottom_border_shift = 30
             }, file_handler->get_chip_data(), RGB(172, 172, 172));
 
             window->add_graphic(chip_box)

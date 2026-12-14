@@ -15,9 +15,9 @@ public:
         if (msg != WM_KEYDOWN) return;
 
         if (w_param == _key) {
-            _file_handler->execute_file_peeker(h_wnd);
-
-            PostMessage(h_wnd, WM_APP | APP_FILE_PICKER, 0, 0);
+            if (_file_handler->execute_file_peeker(h_wnd)) {
+                PostMessage(h_wnd, WM_APP | APP_FILE_PICKER, 0, 0);
+            }
         }
     }
 
