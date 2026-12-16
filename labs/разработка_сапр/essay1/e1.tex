@@ -1,0 +1,725 @@
+\documentclass[14pt,a4paper]{extarticle}
+
+% --- Настройка языка и шрифтов для LuaLaTeX ---
+\usepackage{fontspec}
+\defaultfontfeatures{Ligatures=TeX}
+
+\setmainfont{Times New Roman}
+\newfontfamily\cyrillicfont{Times New Roman}
+\setsansfont{Times New Roman}
+\setmonofont{Courier New}
+\newfontfamily\cyrillicfonttt{Times New Roman}
+
+\usepackage{polyglossia}
+\setmainlanguage{russian}
+\setotherlanguage{english}
+
+\AtBeginDocument{%
+    \renewcommand{\textnumero}{№}%
+    \renewcommand{\contentsname}{Содержание}%
+    \renewcommand{\refname}{Список использованных источников}%
+}
+
+% --- Пакеты оформления и вёрстки по ГОСТ 7.32-2017 ---
+\usepackage[paper=a4paper,
+            top=20mm,
+            bottom=20mm,
+            left=30mm,
+            right=15mm,
+            footskip=10mm
+]{geometry}
+
+\usepackage{setspace}
+\setstretch{1.33} % 14 пт, полуторный межстрочный интервал (~24 пт)
+
+\usepackage{indentfirst}
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{0pt}
+\setlength{\emergencystretch}{1.5em}
+
+\usepackage{amsmath, amsfonts, amssymb}
+\usepackage{mathtools}
+\usepackage{unicode-math}
+\setmathfont{Latin Modern Math}
+
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, calc}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+
+% --- Сквозная нумерация формул, рисунков и таблиц ---
+\renewcommand{\theequation}{\arabic{equation}}
+\renewcommand{\thefigure}{\arabic{figure}}
+\renewcommand{\thetable}{\arabic{table}}
+
+% --- Оформление подписей к рисункам и таблицам ---
+\DeclareCaptionLabelSeparator{gostendash}{~--~}
+\captionsetup[figure]{
+    name=Рисунок,
+    labelsep=gostendash,
+    justification=centering,
+    font=normalfont,
+    skip=5pt
+}
+\captionsetup[table]{
+    name=Таблица,
+    labelsep=gostendash,
+    justification=raggedright,
+    singlelinecheck=false,
+    font=normalfont,
+    skip=5pt
+}
+
+% --- Нумерация страниц: арабскими цифрами внизу по центру ---
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancyfoot[C]{\thepage}
+
+% --- Заголовки разделов и подразделов ---
+\usepackage{titlesec}
+\titleformat{\section}
+  {\normalfont\bfseries\fontsize{14pt}{18pt}\selectfont}
+  {\thesection}{0.6em}{}
+\titlespacing*{\section}{\parindent}{12pt}{6pt}
+
+\titleformat{\subsection}
+  {\normalfont\bfseries\fontsize{14pt}{18pt}\selectfont}
+  {\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{\parindent}{9pt}{4pt}
+
+% --- Оглавление ---
+\usepackage{tocloft}
+\renewcommand{\cfttoctitlefont}{\hfill\normalfont\bfseries\fontsize{14pt}{18pt}\selectfont}
+\renewcommand{\cftaftertoctitle}{\hfill}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\setlength{\cftbeforesecskip}{4pt}
+\setlength{\cftbeforesubsecskip}{2pt}
+
+% --- Списки с абзацным отступом ---
+\setlist[itemize]{leftmargin=*, itemindent=0.6cm, parsep=0pt, topsep=3pt, itemsep=1pt}
+\setlist[enumerate]{leftmargin=*, itemindent=0.6cm, parsep=0pt, topsep=3pt, itemsep=1pt}
+
+% --- Библиография: нумерация 1., 2., ... ---
+\makeatletter
+\renewcommand{\@biblabel}[1]{#1.}
+\makeatother
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.15}
+
+\newcommand{\Discipline}{Разработка САПР}
+\newcommand{\EssayTitle}{Задачи, решаемые на этапе логического проектирования}
+
+\begin{document}
+
+% =========================================================
+% ТИТУЛЬНЫЙ ЛИСТ
+% =========================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+    Министерство науки и высшего образования Российской Федерации\\
+    Национальный исследовательский университет «МИЭТ»\\
+    Институт интегральной электроники имени академика К.~А.~Валиева
+\end{center}
+
+\vspace{4.2cm}
+
+\begin{center}
+    \textbf{РЕФЕРАТ}\\
+    по дисциплине «\Discipline»\\
+    на тему: «\EssayTitle»
+\end{center}
+
+\vspace{3.8cm}
+
+\begin{flushright}
+    Выполнил: студент гр.~ЭН-35\\
+    И.~А.~Андреев\\[1.2em]
+    Проверил: Е.~Ю.~Щучкин
+\end{flushright}
+
+\vfill
+
+\begin{center}
+    Москва 2026
+\end{center}
+\end{titlepage}
+
+\setcounter{page}{2}
+
+% =========================================================
+% СОДЕРЖАНИЕ
+% =========================================================
+\tableofcontents
+\clearpage
+
+% =========================================================
+% ВВЕДЕНИЕ
+% =========================================================
+\section*{Введение}
+\addcontentsline{toc}{section}{Введение}
+
+Современные интегральные схемы (ИС) и системы на кристалле содержат миллионы и 
+миллиарды транзисторов, что делает их разработку невозможной без систем 
+автоматизированного проектирования (САПР)~\cite{kazennov2017}. Ключевым звеном маршрута проектирования 
+цифровых и смешанных ИС является этап логического проектирования, связывающий 
+алгоритмическое описание устройства на системном уровне с его транзисторной и 
+топологической реализацией~\cite{kazennov2017}.
+
+Актуальность темы обусловлена тем, что именно на логическом этапе закладываются 
+предельная тактовая частота, аппаратные затраты (площадь кристалла или ресурсы ПЛИС), 
+энергопотребление и контролепригодность схемы. Ошибки синтеза или неполная верификация 
+на данной стадии приводят к дорогостоящим возвратам на ранние этапы маршрута.
+
+\textbf{Целью реферата} является систематизация и анализ задач, математических 
+методов и программных средств логического проектирования ИС в современных САПР. 
+Для достижения поставленной цели решаются следующие \textbf{задачи}:
+\begin{enumerate}
+    \item определить место логического проектирования в маршруте ИС и классифицировать 
+    задачи этапа;
+    \item изучить методы логического синтеза комбинационных и последовательностных 
+    схем, а также выполнить расчётный пример синтеза;
+    \item рассмотреть задачи логического моделирования, статического временного 
+    анализа, формальной верификации и тестопригодности;
+    \item сопоставить современные САПР логического проектирования.
+\end{enumerate}
+
+\clearpage
+
+% =========================================================
+% РАЗДЕЛ 1
+% =========================================================
+\section{Место логического проектирования в маршруте проектирования ИС}
+
+\subsection{Иерархическая декомпозиция процесса проектирования}
+
+Проектирование СБИС опирается на иерархический подход и принцип декомпозиции, разделяющие разработку 
+на последовательность уровней абстракции~\cite{kazennov2017, harris2018, shchuchkin2026}. В курсе разработки САПР 
+(Г.~Г.~Казённов и др.~\cite{kazennov2017}) выделяют основные уровни проектирования ИС: 
+системный (включая макроархитектуру), микросхемный, регистровый (RTL), логический, схемотехнический, 
+топологический и компонентный. Связь между поведенческим, структурным и геометрическим 
+представлениями проекта на различных уровнях традиционно описывается $Y$-диаграммой Гаджски–Куна.
+
+На системном уровне формируется архитектура (модель «процессор – память – коммутатор») и 
+распределяются функции между узлами~\cite{kazennov2017}. Логический уровень оперирует дискретными 
+сигналами, булевыми операциями, регистрами и конечными автоматами без явного анализа 
+непрерывных токов и напряжений~\cite{kazennov2017, harris2018}. В маршруте проектирования цифровых заказных 
+СБИС синтезированный вентильный список соединений поступает напрямую на топологический уровень 
+(размещение, трассировка, верификация DRC/ERC/LVS~\cite{kazennov2017, kamkin2021}) с опорой на предварительно 
+охарактеризованные библиотеки стандартных ячеек. Схемотехнический уровень (принципиальная электрическая 
+схема и SPICE-моделирование~\cite{shchuchkin2026}) применяется при разработке и характеризации самих 
+логических ячеек, проектировании аналоговых и смешанных блоков, а также для детального анализа критических цепей.
+
+В современной практике на границе системного и логического этапов выделяют два связанных представления~\cite{kazennov2017, harris2018}: 
+\textit{уровень регистровых передач (RTL)}, задающий потоки данных между регистрами 
+в тактах синхронизации, и \textit{вентильный уровень (Gate Level)}, представляющий 
+схему в виде сети логических элементов технологической библиотеки.
+
+\subsection{Входные и выходные данные и классификация задач этапа}
+
+Место логического проектирования в общем маршруте ИС показано на 
+рисунке~\ref{fig:route}. На вход этапа поступают RTL-описание на языке HDL 
+(Verilog, SystemVerilog, VHDL) и библиотека логических элементов~\cite{kazennov2017, harris2018}, а также 
+файл временных ограничений SDC~\cite{kamkin2021}. Выходом служат оптимизированный вентильный список соединений (Netlist) 
+и результаты его верификации~\cite{kazennov2017, kamkin2021}, а также файлы задержек SDF и тестовые векторы. После физической 
+трассировки паразитные $RC$-параметры экстрагируются из топологии для 
+уточняющего анализа~\cite{kazennov2017}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    node distance=0.55cm and 0.75cm,
+    box/.style={rectangle, draw=black, thick, rounded corners=2pt, align=center, minimum width=4.8cm, minimum height=0.82cm, font=\footnotesize},
+    sidebox/.style={rectangle, draw=black, dashed, align=center, minimum width=3.5cm, minimum height=0.82cm, font=\scriptsize},
+    arr/.style={-{Stealth[length=2.1mm]}, thick}
+]
+    \node[box] (sys) {Системное проектирование (архитектура)};
+    \node[box, below=of sys, fill=black!7, line width=1.1pt] (logic) {\textbf{Логическое проектирование}\\(синтез, оптимизация, верификация)};
+    \node[box, below=2cm of logic] (phys) {Топологическое проектирование (P\&R, DRC/LVS)};
+
+    \node[sidebox, left=1.6cm of logic] (inputs) {Вход: HDL (RTL),\\SDC, библиотека};
+    \node[sidebox, right=1.2cm of logic] (outputs) {Выход: Netlist,\\отчёты STA, тесты};
+    \node[sidebox, below=0.75cm of outputs] (circ) {Схемотехнический уровень\\(SPICE: ячейки, критические цепи)};
+
+    \draw[arr] (sys) -- (logic);
+    \draw[arr] (logic) -- node[right, font=\scriptsize] {Netlist (цифровые СБИС)} (phys);
+    \draw[arr] (inputs) -- (logic);
+    \draw[arr] (logic) -- (outputs);
+    \draw[arr, dashed] (circ.north) -- (outputs.south);
+    \draw[arr, dashed] (phys.east) -| (circ.south);
+    \draw[arr, dashed] (phys.west) -- ++(-0.35,0) |- node[pos=0.25, left, align=right, font=\scriptsize] {Обратная\\аннотация\\($RC$, SDF)} ([yshift=-0.3cm]logic.west);
+\end{tikzpicture}
+\caption{Место этапа логического проектирования в маршруте ИС~\cite{kazennov2017, kamkin2021}}
+\label{fig:route}
+\end{figure}
+
+Все задачи, решаемые на этапе логического проектирования~\cite{kazennov2017, kamkin2021}, подразделяются 
+на задачи синтеза структуры и задачи анализа/верификации (таблица~\ref{tab:tasks}).
+
+\begin{table}[H]
+\caption{Классификация задач этапа логического проектирования~\cite{kazennov2017, kamkin2021}}
+\label{tab:tasks}
+\small
+\begin{tabularx}{\textwidth}{|L{3.5cm}|L{5.6cm}|Y|}
+\hline
+\textbf{Группа задач} & \textbf{Решаемые подзадачи} & \textbf{Основной результат} \\
+\hline
+Логический синтез & Трансляция RTL, минимизация булевых функций, синтез автоматов & Независимая от технологии сеть вентилей \\
+\hline
+Технологическое отображение & Декомпозиция, покрытие элементами библиотеки или блоками LUT & Вентильный список соединений (Netlist) \\
+\hline
+Логическое моделирование & Функциональная (RTL) и временная (Gate-level) симуляция & Временные диаграммы, поиск ошибок и рисков \\
+\hline
+Временной анализ & Расчёт задержек путей, проверка \textit{setup}/\textit{hold} (STA) & Оценка $f_{\max}$, запас по времени (\textit{Slack}) \\
+\hline
+Формальная верификация & Проверка эквивалентности RTL и Netlist (LEC) & Доказательство тождественности схем \\
+\hline
+Тестопригодность & Вставка цепей сканирования (Scan), генерация тестов (ATPG) & Покрытие неисправностей, векторы контроля \\
+\hline
+\end{tabularx}
+\end{table}
+
+% =========================================================
+% РАЗДЕЛ 2
+% =========================================================
+\section{Задачи логического синтеза и оптимизации цифровых устройств}
+
+\subsection{Минимизация комбинационных схем}
+
+Математической основой комбинационного синтеза является алгебра логики~\cite{harris2018}. 
+Система $m$ булевых функций от $n$ переменных задаётся отображением:
+\begin{equation}
+    f_j(x_1, x_2, \ldots, x_n) : \{0, 1\}^n \to \{0, 1, -\}, \quad j = 1, 2, \ldots, m,
+    \label{eq:bool_map}
+\end{equation}
+где $x_1, \ldots, x_n$ — входные двоичные переменные (логические уровни); 
+символ «$-$» (или $X$ в таблице истинности~\cite{harris2018}) обозначает безразличное состояние функции.
+
+Целью минимизации является снижение аппаратной сложности (числа 
+вентилей и глубины схемы) при сохранении логической эквивалентности~\cite{harris2018}. В САПР 
+применяют:
+\begin{itemize}
+    \item \textit{карты Карно} — наглядный графический метод объединения соседних 
+    минтермов, наиболее удобный для $n \le 4$ (практически применимый до $n \le 6$)~\cite{harris2018};
+    \item \textit{метод Квайна–Мак-Класки} — точный табличный алгоритм поиска простых 
+    импликант и минимального покрытия, где число простых импликант достигает 
+    $O(3^n / \sqrt{n})$, а поиск минимального покрытия является NP-трудной задачей;
+    \item \textit{эвристические алгоритмы семейства Espresso} — итерационное 
+    расширение, сокращение и удаление избыточных импликант за полиномиальное время 
+    относительно размера исходного покрытия (числа кубов), хотя в худшем случае 
+    сложность остаётся экспоненциальной по числу переменных $n$.
+\end{itemize}
+
+\subsection{Синтез конечных автоматов и кодирование состояний}
+
+Последовательностные устройства описываются моделью синхронного конечного автомата~\cite{kazennov2017, harris2018} 
+и строятся на базе триггеров как минимальных ячеек памяти~\cite{shchuchkin2026}:
+\begin{equation}
+    M = \langle X, Y, S, \delta, \lambda, s_0 \rangle,
+    \label{eq:fsm}
+\end{equation}
+где $X, Y, S$ — конечные множества входных сигналов, выходных сигналов и внутренних 
+состояний ($|S| = N_s$); $\delta : S \times X \to S$ — функция переходов; $\lambda$ — 
+функция выходов ($\lambda : S \to Y$ в автомате Мура и $\lambda : S \times X \to Y$ в 
+автомате Мили); $s_0 \in S$ — начальное состояние.
+
+Синтез автомата включает составление таблицы переходов и выходов, кодирование состояний 
+двоичными векторами и построение комбинационных схем следующего состояния и выходов на 
+базе $D$-триггеров~\cite{kazennov2017, harris2018}. Минимальное число триггеров 
+при плотном двоичном кодировании составляет:
+\begin{equation}
+    k_{\min} = \lceil \log_2 N_s \rceil,
+    \label{eq:bits}
+\end{equation}
+где $k_{\min}$ — разрядность регистра состояний (бит); $N_s$ — число состояний. 
+Альтернативой служит прямое унитарное кодирование (\textit{one-hot}, $k = N_s$) или код 
+Грея (таблица~\ref{tab:encoding}).
+
+\begin{table}[H]
+\caption{Сравнение методов кодирования состояний конечных автоматов~\cite{harris2018}}
+\label{tab:encoding}
+\small
+\begin{tabularx}{\textwidth}{|L{3.2cm}|L{2.3cm}|L{4.8cm}|Y|}
+\hline
+\textbf{Метод} & \textbf{Триггеры} & \textbf{Преимущества} & \textbf{Область применения} \\
+\hline
+Двоичное & $\lceil \log_2 N_s \rceil$ & Минимальный объём памяти & Заказные ИС с дефицитом площади \\
+\hline
+Код Грея & $\lceil \log_2 N_s \rceil$ & Смена одного бита при переходе между соседними состояниями, ниже мощность & Счётчики, линейные конвейерные автоматы \\
+\hline
+Унитарное (One-hot) & $N_s$ & Простая комбинационная логика, малые задержки & ПЛИС с избытком триггеров в ячейках \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Технологически независимая оптимизация и отображение}
+
+На этапе технологически независимой оптимизации многоуровневая схема представляется 
+в виде конъюнкторно-инверторного графа (AIG — And-Inverter Graph), в узлах которого 
+используются вентили «И», а дуги могут помечаться операцией «НЕ»~\cite{lebedev2025}. САПР выполняют 
+алгебраическую факторизацию (выделение общих подвыражений), устранение избыточных 
+узлов и уменьшение логической глубины и числа вентилей~\cite{lebedev2025}. Затем на стадии \textit{технологического 
+отображения (Technology Mapping)} и технологически зависимой оптимизации схема переводится 
+в базис библиотеки стандартных ячеек производителя (для ASIC)~\cite{kazennov2017, lebedev2025} либо конфигурируемых 
+блоков с таблицами истинности LUT (для ПЛИС/FPGA)~\cite{harris2018, kamkin2021}.
+
+\subsection{Расчётный пример логического синтеза}
+
+Синтезируем комбинационный узел управления от четырёх переменных, заданный числовой 
+формой минтермов:
+\begin{equation}
+    f(x_1, x_2, x_3, x_4) = \bigvee (2,\, 3,\, 6,\, 7,\, 10,\, 12,\, 14).
+    \label{eq:ex_func}
+\end{equation}
+Построим карту Карно для функции~\eqref{eq:ex_func} (таблица~\ref{tab:kmap}).
+
+\begin{table}[H]
+\caption{Карта Карно для функции $f(x_1, x_2, x_3, x_4)$}
+\label{tab:kmap}
+\centering
+\small
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+$x_1 x_2 \setminus x_3 x_4$ & \textbf{00} & \textbf{01} & \textbf{11} & \textbf{10} \\
+\hline
+\textbf{00} & 0 & 0 & 1 & 1 \\
+\hline
+\textbf{01} & 0 & 0 & 1 & 1 \\
+\hline
+\textbf{11} & 1 & 0 & 0 & 1 \\
+\hline
+\textbf{10} & 0 & 0 & 0 & 1 \\
+\hline
+\end{tabular}
+\end{table}
+
+Выделяя три существенные импликанты~--- $(2, 3, 6, 7) \to \overline{x}_1 x_3$, 
+$(2, 6, 10, 14) \to x_3 \overline{x}_4$ и $(12, 14) \to x_1 x_2 \overline{x}_4$,~--- 
+получаем минимальную ДНФ (7~литералов):
+\begin{equation}
+    f_{\text{МДНФ}} = \overline{x}_1 x_3 \lor x_3 \overline{x}_4 \lor x_1 x_2 
+    \overline{x}_4.
+    \label{eq:ex_mdnf}
+\end{equation}
+Выполним факторизацию~\eqref{eq:ex_mdnf} и переход в базис КМОП-элементов \{И-НЕ, НЕ\} 
+по закону де Моргана ($\overline{x}_1 \lor \overline{x}_4 = \overline{x_1 x_4}$):
+\begin{equation}
+    f = x_3(\overline{x}_1 \lor \overline{x}_4) \lor x_1 x_2 \overline{x}_4 = 
+    \overline{\overline{x_3 \cdot \overline{x_1 x_4}} \cdot \overline{x_1 x_2 
+    \overline{x}_4}}.
+    \label{eq:ex_nand}
+\end{equation}
+Функциональная схема по~\eqref{eq:ex_nand} в условных графических обозначениях 
+ГОСТ 2.743-91 приведена на рисунке~\ref{fig:gost_scheme} и содержит пять элементов: 
+один инвертор НЕ ($DD1$), три элемента 2И-НЕ ($DD2$, $DD4$, $DD5$) и один элемент 
+3И-НЕ ($DD3$).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    scale=0.88, transform shape,
+    gate/.style={rectangle, draw=black, thick, minimum width=1.05cm, minimum height=1.25cm, font=\normalsize},
+    inv/.style={rectangle, draw=black, thick, minimum width=0.9cm, minimum height=0.8cm, font=\normalsize},
+    bubble/.style={circle, draw=black, fill=white, thick, inner sep=0pt, minimum size=4.5pt},
+    dot/.style={circle, fill=black, inner sep=0pt, minimum size=3.2pt}
+]
+    \node[left] (x1) at (0, 2.9) {$x_1$};
+    \node[left] (x2) at (0, 1.8) {$x_2$};
+    \node[left] (x3) at (0, 0.7) {$x_3$};
+    \node[left] (x4) at (0, -0.4) {$x_4$};
+
+    \node[inv] (dd1) at (2.1, -0.4) {1};
+    \node[bubble] (b1) at ([xshift=2.25pt]dd1.east) {};
+    \node[above=1pt, font=\scriptsize] at (dd1.north) {DD$1$};
+
+    \node[gate] (dd2) at (4.4, 2.55) {\&};
+    \node[bubble] (b2) at ([xshift=2.25pt]dd2.east) {};
+    \node[above=1pt, font=\scriptsize] at (dd2.north) {DD$2$};
+
+    \node[gate, minimum height=1.55cm] (dd3) at (4.4, 0.0) {\&};
+    \node[bubble] (b3) at ([xshift=2.25pt]dd3.east) {};
+    \node[above=1pt, font=\scriptsize] at (dd3.north) {DD$3$};
+
+    \node[gate] (dd4) at (7.3, 2.2) {\&};
+    \node[bubble] (b4) at ([xshift=2.25pt]dd4.east) {};
+    \node[above=1pt, font=\scriptsize] at (dd4.north) {DD$4$};
+
+    \node[gate] (dd5) at (10.0, 1.1) {\&};
+    \node[bubble] (b5) at ([xshift=2.25pt]dd5.east) {};
+    \node[above=1pt, font=\scriptsize] at (dd5.north) {DD$5$};
+
+    \node[right] (out) at (11.6, 1.1) {$f$};
+
+    \draw[thick] (x4) -- (dd1.west);
+    \node[dot] at (1.1, -0.4) {};
+    \draw[thick] (1.1, -0.4) |- ([yshift=-0.3cm]dd2.west);
+
+    \draw[thick] (x1) -- ([yshift=0.35cm]dd2.west);
+    \node[dot] at (3.4, 2.9) {};
+    \draw[thick] (3.4, 2.9) |- ([yshift=0.45cm]dd3.west);
+
+    \draw[thick] (x2) -- (3.0, 1.8) |- (dd3.west);
+    \draw[thick] (b1.east) -- ([yshift=-0.4cm]dd3.west);
+
+    \draw[thick] (x3) -- (1.7, 0.7) -- (1.7, 1.4) -- (5.8, 1.4) |- ([yshift=-0.35cm]dd4.west);
+    \draw[thick] (b2.east) -- ([yshift=0.35cm]dd4.west);
+
+    \draw[thick] (b4.east) -- (8.8, 2.2) |- ([yshift=0.32cm]dd5.west);
+    \draw[thick] (b3.east) -- (8.8, 0.0) |- ([yshift=-0.32cm]dd5.west);
+    \draw[thick] (b5.east) -- (out);
+\end{tikzpicture}
+\caption{Функциональная схема узла в базисе И-НЕ/НЕ по ГОСТ~2.743-91}
+\label{fig:gost_scheme}
+\end{figure}
+
+Для библиотеки стандартных ячеек (технология $180~\text{нм}$) примем площади 
+элементов в эквивалентных вентилях 2И-НЕ 
+($S_{\text{НЕ}} = 0{,}75$, $S_{\text{2И-НЕ}} = 1{,}0$, 
+$S_{\text{3И-НЕ}} = 1{,}5~\text{экв.\,вент.}$) 
+и их задержки ($\tau_{\text{НЕ}} = 40~\text{пс}$, 
+$\tau_{\text{2И-НЕ}} = 65~\text{пс}$, 
+$\tau_{\text{3И-НЕ}} = 95~\text{пс}$). Суммарная площадь и критическая задержка 
+(путь $x_4 \to DD1 \to DD3 \to DD5 \to f$ против 
+$3\tau_{\text{2И-НЕ}} = 195~\text{пс}$) равны:
+\begin{equation}
+    S_{\Sigma} = 0{,}75 + 3 \cdot 1{,}0 + 1{,}5 = 5{,}25~\text{экв.\,вент.},
+    \label{eq:ex_area}
+\end{equation}
+\begin{equation}
+    t_{\text{comb,max}} = \tau_{\text{НЕ}} + \tau_{\text{3И-НЕ}} + 
+    \tau_{\text{2И-НЕ}} = 40 + 95 + 65 = 200~\text{пс}.
+    \label{eq:path2}
+\end{equation}
+Для сравнения: прямая реализация СДНФ из семи 4-входовых минтермов потребовала бы 4 инверторов ($4 \cdot 0{,}75 = 3{,}0$), семи 4-входовых конъюнкторов ($\approx 7 \cdot 2{,}0 = 14{,}0$) и 7-входового объединения ($\approx 4{,}5\text{--}5{,}0$), то есть не менее $21{,}5\text{--}22{,}0~\text{экв.\,вент.}$ Таким образом, минимизация и факторизация снизили аппаратные затраты более чем в 4 раза.
+
+% =========================================================
+% РАЗДЕЛ 3
+% =========================================================
+\section{Задачи логического моделирования, верификации и временного анализа}
+
+\subsection{Логическое моделирование}
+
+Логическое моделирование проверяет функционирование схемы до изготовления кристалла~\cite{kazennov2017}. 
+В САПР используют дискретные алфавиты: двухзначный $\{0, 1\}$, трёхзначный 
+$\{0, 1, X\}$ ($X$ — неопределённость)~\cite{kazennov2017}, четырёхзначный $\{0, 1, X, Z\}$ ($Z$ — 
+высокоимпедансное состояние, стандарт Verilog/SystemVerilog) и стандарт IEEE~1164 
+(\texttt{std\_logic} в VHDL)~\cite{harris2018}.
+
+Базовым методом асинхронных симуляторов выступает \textit{событийное моделирование}: вычисления 
+выполняются только для элементов, на входах которых произошло изменение сигнала из 
+очереди будущих событий, что при одновременной активности порядка $1\text{--}2{,}5\,\%$ 
+элементов схемы существенно ускоряет расчёт~\cite{kazennov2017}. Учёт задержек и 
+инерционности логических элементов позволяет выявлять критические состязания и 
+статические и динамические риски сбоев~\cite{kazennov2017}.
+
+\subsection{Статический временной анализ (STA)}
+
+Для исчерпывающей проверки быстродействия без перебора входных векторов применяется 
+\textit{статический временной анализ (STA)}~\cite{kazennov2017, harris2018, kamkin2021}. Схема представляется ациклическим 
+графом задержек между регистрами $FF_1$ и $FF_2$ (рисунок~\ref{fig:sta}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    scale=0.92, transform shape,
+    ff/.style={rectangle, draw=black, thick, minimum width=1.25cm, minimum height=1.45cm, font=\small},
+    comb/.style={rectangle, draw=black, thick, rounded corners=6pt, align=center, minimum width=3.1cm, minimum height=1.15cm, font=\footnotesize},
+    arr/.style={-{Stealth[length=2.1mm]}, thick}
+]
+    \node[ff] (ff1) at (0, 0) {$FF_1$};
+    \node[comb] (cl) at (4.1, 0.25) {Комбинационная\\логика ($t_{\text{comb}}$)};
+    \node[ff] (ff2) at (8.2, 0) {$FF_2$};
+
+    \node[left=0.7cm of ff1, yshift=0.25cm] (din) {$D_{\text{вх}}$};
+    \node[right=0.7cm of ff2, yshift=0.25cm] (dout) {$Q_{\text{вых}}$};
+    \node (clk) at (-1.3, -1.65) {$\text{CLK}$};
+
+    \draw[arr] (din) -- ([yshift=0.25cm]ff1.west);
+    \draw[arr] ([yshift=0.25cm]ff1.east) node[above right=1pt, font=\scriptsize] {$t_{\text{clk}\to q}$} -- (cl.west);
+    \draw[arr] (cl.east) -- ([yshift=0.25cm]ff2.west) node[above left=1pt, font=\scriptsize] {$D_2$};
+    \draw[arr] ([yshift=0.25cm]ff2.east) -- (dout);
+
+    \draw[arr] (clk) -| ([xshift=-0.15cm]ff1.south);
+    \draw[thick] (clk) -- (4.1, -1.65) node[midway, below, font=\scriptsize] {тактовая сеть ($\pm t_{\text{skew}}$)};
+    \draw[arr] (4.1, -1.65) -| ([xshift=-0.15cm]ff2.south);
+    \node[above right=0pt, font=\scriptsize] at ([xshift=-0.15cm]ff1.south) {$C$};
+    \node[above right=0pt, font=\scriptsize] at ([xshift=-0.15cm]ff2.south) {$C$};
+\end{tikzpicture}
+\caption{Модель синхронного пути данных для временного анализа~\cite{harris2018}}
+\label{fig:sta}
+\end{figure}
+
+Анализ временных ограничений проверяет условия предустановки (\textit{setup}) и удержания (\textit{hold}) 
+данных с учётом расфазировки тактовых сигналов~\cite{harris2018}:
+\begin{equation}
+    T_{\text{clk}} + t_{\text{skew}} \ge t_{\text{clk}\to q,\max} + t_{\text{comb},\max} + t_{\text{setup}},
+    \label{eq:setup}
+\end{equation}
+\begin{equation}
+    t_{\text{clk}\to q,\min} + t_{\text{comb},\min} \ge t_{\text{hold}} + t_{\text{skew}},
+    \label{eq:hold}
+\end{equation}
+где $T_{\text{clk}}$ — период тактового сигнала (с); $t_{\text{skew}} = t_{\text{clk},2} - t_{\text{clk},1}$ — перекос 
+тактовой сети (с, разность моментов прихода фронта такта на принимающий и запускающий триггеры); $t_{\text{clk}\to q,\max}$, $t_{\text{clk}\to q,\min}$ — 
+максимальная и минимальная задержки триггера (с); $t_{\text{comb},\max}$, 
+$t_{\text{comb},\min}$ — максимальная и минимальная задержки комбинационной логики 
+(с); $t_{\text{setup}}$, $t_{\text{hold}}$ — времена предустановки и удержания 
+триггера (с).
+
+Запас по времени (\textit{Slack}) равен разности требуемого $T_{\text{req}}$ и 
+фактического $T_{\text{arr}}$ времён прихода сигнала~\cite{harris2018}:
+\begin{equation}
+    \text{Slack}_{\text{setup}} = T_{\text{req}} - T_{\text{arr}} = (T_{\text{clk}} + t_{\text{skew}} - t_{\text{setup}}) - (t_{\text{clk}\to q,\max} + t_{\text{comb},\max}).
+    \label{eq:slack}
+\end{equation}
+Например, при $f_{\text{clk}} = 500~\text{МГц}$ ($T_{\text{clk}} = 2{,}0~\text{нс}$), $t_{\text{clk}\to q,\max} = 0{,}25~\text{нс}$, $t_{\text{comb},\max} = 1{,}45~\text{нс}$, $t_{\text{setup}} = 0{,}15~\text{нс}$ и $t_{\text{skew}} = -0{,}05~\text{нс}$ по формуле~\eqref{eq:slack} запас составляет $\text{Slack}_{\text{setup}} = 1{,}80 - 1{,}70 = +0{,}10~\text{нс}$, а предельная частота тракта по~\eqref{eq:setup}:
+\begin{equation}
+    f_{\max} = \frac{1}{t_{\text{clk}\to q,\max} + t_{\text{comb},\max} + t_{\text{setup}} - t_{\text{skew}}} = \frac{1}{1{,}90 \cdot 10^{-9}} \approx 526{,}3~\text{МГц}.
+    \label{eq:fmax}
+\end{equation}
+
+\subsection{Формальная верификация и контролепригодность}
+
+Для математического доказательства тождественности исходного RTL-описания и 
+синтезированного Netlist выполняется \textit{статическая формальная верификация 
+эквивалентности (LEC)}~\cite{kamkin2021} с помощью канонических бинарных диаграмм решений (ROBDD) и SAT-решателей. 
+На этапе логического проектирования также решаются задачи обеспечения 
+\textit{тестируемости} (обеспечение управляемости и наблюдаемости узлов, вставка 
+тестовых структур и генерация фабричных тестов)~\cite{kazennov2017}, в том числе на базе цепей сканирования 
+(Scan Chains) и алгоритмов ATPG выявления константных неисправностей \textit{stuck-at-0/1}.
+
+% =========================================================
+% РАЗДЕЛ 4
+% =========================================================
+\section{Современные САПР логического проектирования}
+
+Современные программные комплексы (EDA) реализуют полный набор процедур логического 
+синтеза, оптимизации и верификации в зависимости от целевой платформы~\cite{kazennov2017, harris2018, kamkin2021}.
+
+В проектировании заказных СБИС и СнК используется сквозной маршрут компании 
+Synopsys (\textit{Design Compiler} для синтеза в базисе вентилей, \textit{VCS} для 
+логической верификации, \textit{PrimeTime} для STA, \textit{Formality} для формальной верификации)~\cite{kazennov2017}, 
+а также промышленный маршрут Cadence (\textit{Genus}, \textit{Xcelium}, \textit{Tempus}, \textit{Conformal LEC}; 
+при передаче данных на физический этап широко используются открытые форматы LEF/DEF~\cite{kamkin2021}). 
+При разработке цифровых устройств на ПЛИС применяются интегрированные среды 
+\textit{Altera (ранее Intel) Quartus Prime} и \textit{AMD (ранее Xilinx) Vivado} (пришедшая на смену устаревшей среде ISE), 
+выполняющие синтез в архитектуру конфигурируемых логических блоков с таблицами истинности (LUT) и временной анализ~\cite{harris2018}.
+
+Для отечественных полузаказных БИС на базовых матричных кристаллах серий 5503 и 5507 
+применяются специализированные российские САПР (комплекс «Ковчег», библиотеки элементов 
+НПК «Технологический центр» и МИЭТ), а для транзисторно-иерархического моделирования 
+и верификации логических ячеек (вентилей, триггеров) используется система \textit{Symica DE}~\cite{shchuchkin2026}. 
+В исследовательской и образовательной среде активно развивается открытый стек \textit{OpenLane}, 
+объединяющий синтезатор \textit{Yosys} с оптимизатором \textit{ABC} и анализатор \textit{OpenSTA}~\cite{kamkin2021, lebedev2025}. 
+Сопоставление указанных САПР приведено в таблице~\ref{tab:eda_tools}.
+
+\begin{table}[H]
+\caption{Современные САПР логического проектирования и их функции}
+\label{tab:eda_tools}
+\small
+\begin{tabularx}{\textwidth}{|L{3.7cm}|L{2.8cm}|L{3.9cm}|Y|}
+\hline
+\textbf{САПР} & \textbf{Платформа} & \textbf{Задачи логического этапа} & \textbf{Место в маршруте ИС} \\
+\hline
+Synopsys (DC, VCS, PrimeTime, Formality) & Заказные СБИС (ASIC) & RTL-синтез, симуляция, STA, LEC-проверка & Основной логический маршрут до топологии \\
+\hline
+Cadence (Genus, Xcelium, Tempus, Conformal) & Заказные СБИС (ASIC) & Синтез, моделирование, STA, формальная верификация & Сквозной логический синтез и верификация \\
+\hline
+AMD (Xilinx) Vivado / Altera (Intel) Quartus Prime & ПЛИС (FPGA) & Синтез в LUT, временной анализ, симуляция & Интегрированный цикл от RTL до прошивки \\
+\hline
+САПР БМК 5503/5507 и Symica DE & Полузаказные БИС на БМК & Логико-схемотехническая отработка ячеек & Проектирование и проверка блоков на БМК \\
+\hline
+OpenLane (Yosys, ABC, OpenSTA) & СБИС (Open-Source) & AIG-оптимизация, отображение Liberty, STA & Открытый маршрут RTL-to-GDSII \\
+\hline
+\end{tabularx}
+\end{table}
+
+\clearpage
+
+% =========================================================
+% ЗАКЛЮЧЕНИЕ
+% =========================================================
+\section*{Заключение}
+\addcontentsline{toc}{section}{Заключение}
+
+В ходе выполнения реферата рассмотрены теоретические основы, методы и современные 
+программные инструменты этапа логического проектирования ИС. Сформулированы следующие 
+основные выводы:
+
+\begin{enumerate}
+    \item Логическое проектирование является связующим этапом между системным 
+    описанием архитектуры и топологической реализацией цифровых СБИС, преобразуя RTL-код 
+    с временными ограничениями в оптимизированный вентильный список соединений.
+    \item Ключевые задачи синтеза включают минимизацию комбинационных схем (методы 
+    карт Карно, Квайна–Мак-Класки, Espresso), синтез и выбор кодирования состояний 
+    конечных автоматов Мили и Мура, а также AIG-оптимизацию и технологическое 
+    отображение на ячейки ИС или LUT ПЛИС.
+    \item Расчётный пример показал, что совместное применение карты Карно, 
+    факторизации и преобразования в базис \{И-НЕ, НЕ\} снижает аппаратные затраты 
+    более чем в 4 раза (до $5{,}25~\text{экв.\,вентилей}$) при критической задержке 
+    $200~\text{пс}$.
+    \item Гарантия работоспособности схемы обеспечивается комплексом задач 
+    верификации: событийным моделированием, статическим временным анализом условий 
+    \textit{setup}/\textit{hold}, формальной проверкой эквивалентности и введением 
+    цепей тестопригодности (Scan/ATPG).
+    \item Современные промышленные (Synopsys, Cadence, Vivado, Quartus Prime), 
+    отечественные (САПР БМК, Symica DE) и открытые (OpenLane) инструменты 
+    автоматизируют весь логический маршрут в тесной связи с обратной аннотацией 
+    физических задержек.
+\end{enumerate}
+
+\clearpage
+
+% =========================================================
+% СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ
+% =========================================================
+\renewcommand{\refname}{Список использованных источников}
+\begin{thebibliography}{9}
+\addcontentsline{toc}{section}{Список использованных источников}
+\setlength{\itemsep}{0pt}
+\setlength{\parsep}{0pt}
+\setlength{\parskip}{0pt}
+
+\bibitem{kazennov2017}
+Разработка САПР : вводный курс лекций / Г.~Г.~Казённов, В.~И.~Петраков, Д.~А.~Булах, 
+Т.~Д.~Жукова ; Национальный исследовательский университет «МИЭТ». – Москва : МИЭТ, 2017. – 80~с.
+
+\bibitem{harris2018}
+Харрис, Д.~М. Цифровая схемотехника и архитектура компьютера / Д.~М.~Харрис, 
+С.~Л.~Харрис ; перевод с английского Imagination Technologies. – 2-е изд. – 
+Москва : ДМК Пресс, 2018. – 792~с. – ISBN~978-5-97060-570-7.
+
+\bibitem{shchuchkin2026}
+Щучкин, Е.~Ю. Лабораторная работа №~4. Проектирование цифровых схем на транзисторном 
+уровне. Иерархический подход к проектированию : методические указания / 
+Е.~Ю.~Щучкин. – Москва, 2026. – 29~с. – Текст : электронный // ОРИОКС НИУ МИЭТ. – URL: 
+\url{https://orioks.miet.ru/prepare/ir-science?id_science=2079769} (дата обращения: 
+19.10.2026). – Режим доступа: для авториз. пользователей.
+
+\bibitem{kamkin2021}
+Камкин, А.~С. Сравнение открытых маршрутов проектирования цифровой аппаратуры: qFlow, 
+OpenLANE, Coriolis, SymbiFlow / А.~С.~Камкин, С.~А.~Смолов, М.~М.~Чупилко // Труды 
+Института системного программирования РАН. – 2021. – Т.~33, вып.~6. – С.~111–130. – 
+DOI:~10.15514/ISPRAS-2021-33(6)-8. – URL: 
+\url{https://www.mathnet.ru/rus/tisp649} (дата обращения: 08.12.2026).
+
+\bibitem{lebedev2025}
+Предсказание характеристик СБИС по логической схеме с помощью методов машинного обучения / 
+М.~С.~Лебедев, Д.~А.~Дыскина, А.~Ю.~Еременко [и др.] // Труды Института системного 
+программирования РАН. – 2025. – Т.~37, вып.~2. – С.~49–60. – DOI:~10.15514/ISPRAS-2025-37(2)-4. – 
+URL: \url{https://www.mathnet.ru/rus/tisp965} (дата обращения: 08.12.2026).
+
+\end{thebibliography}
+
+\end{document}

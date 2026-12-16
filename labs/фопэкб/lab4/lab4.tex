@@ -82,7 +82,224 @@
 \newcolumntype{C}{>{\centering\arraybackslash}X}
 \renewcommand{\arraystretch}{1.25}
 
+% Цветовая палитра чертежа
+\definecolor{icobase}{RGB}{46, 117, 182}
+\definecolor{icoedge}{RGB}{20, 62, 110}
+\definecolor{icoback}{RGB}{110, 145, 185}
+\definecolor{cubeedge}{RGB}{75, 75, 75}
+\definecolor{cubeback}{RGB}{155, 155, 155}
+
 \begin{luacode*}
+function draw_icosahedron_in_cube()
+  local phi   = (1 + math.sqrt(5)) / 2
+  local t     = 1 / (2 * phi) -- (sqrt(5) - 1) / 4 ≈ 0.309017
+  local h     = 0.5           -- половина ребра единичного куба
+  local scale = 5.4           -- масштаб чертежа (см на единицу длины)
+
+  -- Углы обзора (азимут и угол места) — легко менять, видимость пересчитается сама
+  local theta = math.rad(20)
+  local psi   = math.rad(24)
+
+  -- Ортонормированный базис экрана: u (вправо), w (вверх), v (на наблюдателя)
+  local u = { -math.sin(theta), math.cos(theta), 0 }
+  local w = { -math.sin(psi)*math.cos(theta), -math.sin(psi)*math.sin(theta), math.cos(psi) }
+  local v = {  math.cos(psi)*math.cos(theta),  math.cos(psi)*math.sin(theta), math.sin(psi) }
+
+  local function dot(a, b)
+    return a[1]*b[1] + a[2]*b[2] + a[3]*b[3]
+  end
+  local function sub(a, b)
+    return { a[1]-b[1], a[2]-b[2], a[3]-b[3] }
+  end
+  local function cross(a, b)
+    return {
+      a[2]*b[3] - a[3]*b[2],
+      a[3]*b[1] - a[1]*b[3],
+      a[1]*b[2] - a[2]*b[1]
+    }
+  end
+  local function normalize(a)
+    local l = math.sqrt(dot(a, a))
+    return { a[1]/l, a[2]/l, a[3]/l }
+  end
+  local function proj(p)
+    return scale * dot(p, u), scale * dot(p, w), dot(p, v)
+  end
+  local function pt(p)
+    local x, y = proj(p)
+    return string.format("(%.4f, %.4f)", x, y)
+  end
+  local function edge_key(i, j)
+    if i < j then return i .. "-" .. j else return j .. "-" .. i end
+  end
+
+  local light = normalize({ 0.45, 0.35, 0.82 })
+
+  -- 1. Единичный куб [-1/2, 1/2]^3
+  local C = {
+    {-h, -h, -h}, { h, -h, -h}, { h,  h, -h}, {-h,  h, -h},
+    {-h, -h,  h}, { h, -h,  h}, { h,  h,  h}, {-h,  h,  h}
+  }
+  local cube_faces = {
+    { idx = {1,2,3,4}, n = { 0, 0,-1} },
+    { idx = {5,6,7,8}, n = { 0, 0, 1} },
+    { idx = {1,2,6,5}, n = { 0,-1, 0} },
+    { idx = {4,3,7,8}, n = { 0, 1, 0} },
+    { idx = {1,4,8,5}, n = {-1, 0, 0} },
+    { idx = {2,3,7,6}, n = { 1, 0, 0} }
+  }
+  local cube_edges = {}
+  for _, f in ipairs(cube_faces) do
+    local vis = dot(f.n, v) > 0
+    for k = 1, 4 do
+      local i = f.idx[k]
+      local j = f.idx[(k % 4) + 1]
+      local key = edge_key(i, j)
+      if not cube_edges[key] then
+        cube_edges[key] = { i = math.min(i,j), j = math.max(i,j), visible = false }
+      end
+      if vis then cube_edges[key].visible = true end
+    end
+  end
+
+  -- 2. Вершины A_1 .. A_12 правильного икосаэдра (3 взаимно ортогональных золотых прямоугольника)
+  local A = {
+    { 0,  t,  h}, -- A_1  (грань z = +1/2)
+    { 0, -t,  h}, -- A_2  (грань z = +1/2)
+    { 0,  t, -h}, -- A_3  (грань z = -1/2)
+    { 0, -t, -h}, -- A_4  (грань z = -1/2)
+    { t,  h,  0}, -- A_5  (грань y = +1/2)
+    {-t,  h,  0}, -- A_6  (грань y = +1/2)
+    { t, -h,  0}, -- A_7  (грань y = -1/2)
+    {-t, -h,  0}, -- A_8  (грань y = -1/2)
+    { h,  0,  t}, -- A_9  (грань x = +1/2)
+    { h,  0, -t}, -- A_10 (грань x = +1/2)
+    {-h,  0,  t}, -- A_11 (грань x = -1/2)
+    {-h,  0, -t}  -- A_12 (грань x = -1/2)
+  }
+
+  -- Углы размещения подписей A_1 .. A_12 (в градусах)
+  local label_angles = {
+    40, 120, -60, -150, -20, 0, 180, 155, 145, -85, 95, -30
+  }
+
+  -- 20 треугольных граней икосаэдра
+  local faces = {
+    {1,5,9},   {1,6,11},  {2,7,9},   {2,8,11},
+    {3,5,10},  {3,6,12},  {4,7,10},  {4,8,12},
+    {1,2,9},   {1,2,11},  {3,4,10},  {3,4,12},
+    {5,6,1},   {5,6,3},   {7,8,2},   {7,8,4},
+    {9,10,5},  {9,10,7},  {11,12,6}, {11,12,8}
+  }
+
+  local ico_edges   = {}
+  local front_faces = {}
+  local vert_vis    = {}
+
+  for _, f in ipairs(faces) do
+    local p1, p2, p3 = A[f[1]], A[f[2]], A[f[3]]
+    local c = { (p1[1]+p2[1]+p3[1])/3, (p1[2]+p2[2]+p3[2])/3, (p1[3]+p2[3]+p3[3])/3 }
+    local n = cross(sub(p2, p1), sub(p3, p1))
+    if dot(n, c) < 0 then n = { -n[1], -n[2], -n[3] } end
+    n = normalize(n)
+
+    local is_front = dot(n, v) > 0
+    if is_front then
+      table.insert(front_faces, {
+        idx   = f,
+        depth = dot(c, v),
+        shade = math.floor(46 - 28 * math.max(0, math.min(1, 0.5 + 0.5 * dot(n, light))))
+      })
+      vert_vis[f[1]] = true
+      vert_vis[f[2]] = true
+      vert_vis[f[3]] = true
+    end
+
+    local pairs_idx = { {f[1],f[2]}, {f[2],f[3]}, {f[3],f[1]} }
+    for _, pr in ipairs(pairs_idx) do
+      local key = edge_key(pr[1], pr[2])
+      if not ico_edges[key] then
+        ico_edges[key] = { i = math.min(pr[1],pr[2]), j = math.max(pr[1],pr[2]), visible = false }
+      end
+      if is_front then ico_edges[key].visible = true end
+    end
+  end
+
+  table.sort(front_faces, function(a, b) return a.depth < b.depth end)
+
+  -- Слой 1: Невидимые рёбра куба и внутренние отрезки осей координат
+  for _, e in pairs(cube_edges) do
+    if not e.visible then
+      tex.print(string.format("\\draw[cubeback, dashed, line width=0.55pt] %s -- %s;", pt(C[e.i]), pt(C[e.j])))
+    end
+  end
+  tex.print(string.format("\\draw[gray!55, densely dotted, line width=0.5pt] %s -- %s;", pt({0,0,0}), pt({h,0,0})))
+  tex.print(string.format("\\draw[gray!55, densely dotted, line width=0.5pt] %s -- %s;", pt({0,0,0}), pt({0,h,0})))
+  tex.print(string.format("\\draw[gray!55, densely dotted, line width=0.5pt] %s -- %s;", pt({0,0,0}), pt({0,0,h})))
+
+  -- Слой 2: Невидимые (задние) рёбра икосаэдра
+  for _, e in pairs(ico_edges) do
+    if not e.visible then
+      tex.print(string.format("\\draw[icoback, dashed, line width=0.7pt] %s -- %s;", pt(A[e.i]), pt(A[e.j])))
+    end
+  end
+
+  -- Слой 3: Видимые грани икосаэдра с полупрозрачным затенением
+  for _, f in ipairs(front_faces) do
+    tex.print(string.format(
+      "\\fill[icobase!%d!white, fill opacity=0.58] %s -- %s -- %s -- cycle;",
+      f.shade, pt(A[f.idx[1]]), pt(A[f.idx[2]]), pt(A[f.idx[3]])
+    ))
+  end
+
+  -- Слой 4: Видимые рёбра икосаэдра
+  for _, e in pairs(ico_edges) do
+    if e.visible then
+      tex.print(string.format(
+        "\\draw[icoedge, line width=1.05pt, line join=round] %s -- %s;",
+        pt(A[e.i]), pt(A[e.j])
+      ))
+    end
+  end
+
+  -- Слой 5: Видимые рёбра куба и внешние стрелки осей x, y, z
+  for _, e in pairs(cube_edges) do
+    if e.visible then
+      tex.print(string.format("\\draw[cubeedge, line width=0.75pt] %s -- %s;", pt(C[e.i]), pt(C[e.j])))
+    end
+  end
+  tex.print(string.format(
+    "\\draw[gray!80, -{Stealth[length=2.2mm]}, line width=0.6pt] %s -- %s node[below left=-1pt, black] {$x$};",
+    pt({h,0,0}), pt({1.35,0,0})
+  ))
+  tex.print(string.format(
+    "\\draw[gray!80, -{Stealth[length=2.2mm]}, line width=0.6pt] %s -- %s node[right=1pt, black] {$y$};",
+    pt({0,h,0}), pt({0,0.88,0})
+  ))
+  tex.print(string.format(
+    "\\draw[gray!80, -{Stealth[length=2.2mm]}, line width=0.6pt] %s -- %s node[above=1pt, black] {$z$};",
+    pt({0,0,h}), pt({0,0,0.88})
+  ))
+
+-- Слой 6: Вершины A_1 .. A_12 и подписи
+  for i = 1, 12 do
+    local x, y = proj(A[i])
+    local p = string.format("(%.4f, %.4f)", x, y)
+    if vert_vis[i] then
+      tex.print(string.format("\\fill[icoedge] %s circle (2.0pt);", p))
+    else
+      tex.print(string.format("\\filldraw[fill=white, draw=icoback, line width=0.8pt] %s circle (1.9pt);", p))
+    end
+    local ang = math.rad(label_angles[i])
+    local lx = x + 0.20 * math.cos(ang)
+    local ly = y + 0.20 * math.sin(ang)
+    tex.print(string.format(
+      "\\node[font=\\footnotesize, fill=white, fill opacity=0.78, text opacity=1, inner sep=1pt, rounded corners=1.2pt, anchor=%d] at (%.4f, %.4f) {$A_{%d}$};",
+      (label_angles[i] + 180) % 360, lx, ly, i
+    ))
+  end
+end
+
 include = require("include")
 \end{luacode*}
 
@@ -132,7 +349,7 @@ include = require("include")
 	Выполнил студент группы ЭН-$35$\\
 	Андреев И. А.\\
 	Проверил преподаватель\\
-	\_
+	Заплетина Мария Андреевна
 \end{flushright}
 
 \pagebreak
@@ -145,428 +362,202 @@ include = require("include")
 \section{Цель и постановка задачи}
 % =========================================================
 
-\textbf{Цель работы:} изучить методы построения «платоновых тел» на основе единичного куба; закрепить навыки геометрических и физико-химических расчётов при подготовке к сдаче экзамена по дисциплине.
+\textbf{Цель работы:} изучить методы построения «платоновых тел» на основе единичного 
+куба; закрепить навыки геометрических и физико-химических расчётов при подготовке к 
+сдаче экзамена по дисциплине.
 
-\textbf{Задание (Вариант \VariantN):}
+\textbf{Задание:}
 \begin{enumerate}
-    \item[а)] Построить икосаэдр на основе единичного куба (вписать икосаэдр в единичный куб). Вывести формулы и рассчитать, чему равна длина ребра икосаэдра, его объём и площадь поверхности в зависимости от длины ребра куба.
-    \item[б)] Оценить удельное сопротивление кремния, легированного бором до концентрации $10^{17}\text{ см}^{-3}$. Подвижность дырок принять за $450\text{ см}^2/(\text{В}\cdot\text{с})$. Эффективные массы принять за $1$, уровень легирующей примеси — за $0{,}045\text{ эВ}$ (от края валентной зоны).
+    \item[а)] Построить икосаэдр на основе единичного куба (вписать икосаэдр в 
+    единичный куб). Вывести формулы и рассчитать, чему равна длина ребра икосаэдра, 
+    его объём и площадь поверхности в зависимости от длины ребра куба.
+    \item[б)] Оценить удельное сопротивление кремния, легированного бором до 
+    концентрации $10^{17}\text{ см}^{-3}$. Подвижность дырок принять за 
+    $450\text{ см}^2/(\text{В}\cdot\text{с})$. Эффективные массы принять за 
+    $1$, уровень легирующей примеси — за $0{,}045\text{ эВ}$ (от края валентной зоны).
 \end{enumerate}
 
 % =========================================================
 \section{Задача а). Построение икосаэдра на основе единичного куба}
 % =========================================================
 
-\subsection{Описание способа построения и используемых разрезов}
-
-Правильный икосаэдр — одно из пяти платоновых тел, имеющее:
+Правильный икосаэдр — одно из пяти платоновых тел, имеющее~:
 \begin{itemize}
     \item $F = 20$ граней — правильных (равносторонних) треугольников;
     \item $V = 12$ вершин (в каждой вершине сходятся $5$ треугольных граней);
     \item $E = 30$ рёбер равной длины $a$.
 \end{itemize}
 
-При вписывании правильного икосаэдра в куб с длиной ребра $c$ (для единичного куба $c = 1$) все $12$ вершин икосаэдра располагаются на $6$ гранях куба — по $2$ вершины на каждой грани. Соединяющий эти две вершины отрезок является одним из рёбер икосаэдра и лежит целиком внутри соответствующей квадратной грани куба. Всего на гранях куба располагаются $6$ рёбер икосаэдра (по одному на грань), причём на противоположных гранях они параллельны друг другу, а на смежных гранях — взаимно перпендикулярны.
+При вписывании правильного икосаэдра в куб с длиной ребра $c=1$ 
+все $12$ вершин икосаэдра располагаются на $6$ гранях куба — по $2$ вершины на каждой 
+грани. Соединяющий эти две вершины отрезок является одним из рёбер икосаэдра и лежит 
+целиком внутри соответствующей квадратной грани куба. Всего на гранях куба 
+располагаются $6$ рёбер икосаэдра (по одному на грань), причём на противоположных 
+гранях они параллельны друг другу, а на смежных гранях — взаимно перпендикулярны.
 
-\textbf{Пошаговый алгоритм построения икосаэдра из единичного куба:}
 
-\begin{enumerate}
-    \item \textbf{Разметка осей симметрии граней куба.} Поместим куб со стороной $c$ в прямоугольную систему координат так, чтобы его центр совпадал с началом координат $O(0,0,0)$, а грани лежали в плоскостях $x = \pm c/2$, $y = \pm c/2$, $z = \pm c/2$. На каждой из шести квадратных граней проведём среднюю линию (ось симметрии квадрата) согласно циклическому правилу ориентации:
-    \begin{itemize}
-        \item на гранях $x = \pm c/2$ — средние линии, параллельные оси $Oy$;
-        \item на гранях $y = \pm c/2$ — средние линии, параллельные оси $Oz$;
-        \item на гранях $z = \pm c/2$ — средние линии, параллельные оси $Ox$.
-    \end{itemize}
+\subsection{Пошаговый алгоритм построения икосаэдра из единичного куба}
 
-    \item \textbf{Определение положения вершин методом золотого сечения.} На каждой выбранной средней линии симметрично относительно центра грани отложим по две точки на расстоянии $t$ от центра (рис.~\ref{fig:face_and_cut}а). Тогда длина отрезка между ними равна $a = 2t$, а отступы от краёв квадратной грани составляют $\delta = \frac{c}{2} - t = \frac{c - a}{2}$. Как будет строго выведено ниже, для равенства всех рёбер икосаэдра отрезок $a$ должен делиться с ребром куба $c$ в отношении золотого сечения:
-    \begin{equation*}
-        a = \frac{\sqrt{5}-1}{2}c \approx 0{,}6180\,c, \qquad t = \frac{\sqrt{5}-1}{4}c \approx 0{,}3090\,c, \qquad \delta = \frac{3-\sqrt{5}}{4}c \approx 0{,}1910\,c.
-    \end{equation*}
-    Геометрически отрезок длины $a$ на грани куба со стороной $c$ строится циркулем и линейкой: в квадрате грани соединяют середину одной стороны с противоположной вершиной (длина этого отрезка по теореме Пифагора равна $\sqrt{c^2 + (c/2)^2} = \frac{\sqrt{5}}{2}c$). Отложив из этой вершины по проведённому отрезку длину $c/2$, получают остаток длиной $\frac{\sqrt{5}-1}{2}c = a$, половина которого и задаёт полуотрезок $t = a/2$.
+\subsubsection{Разметка осей симметрии граней куба}
 
-    \item \textbf{Задание координат $12$ вершин.} Обозначим полученные вершины:
-    \begin{itemize}
-        \item на гранях $x = \pm c/2$: $A_1(\frac{c}{2}, t, 0)$, $A_2(\frac{c}{2}, -t, 0)$, $A_3(-\frac{c}{2}, t, 0)$, $A_4(-\frac{c}{2}, -t, 0)$;
-        \item на гранях $y = \pm c/2$: $B_1(0, \frac{c}{2}, t)$, $B_2(0, \frac{c}{2}, -t)$, $B_3(0, -\frac{c}{2}, t)$, $B_4(0, -\frac{c}{2}, -t)$;
-        \item на гранях $z = \pm c/2$: $C_1(t, 0, \frac{c}{2})$, $C_2(-t, 0, \frac{c}{2})$, $C_3(t, 0, -\frac{c}{2})$, $C_4(-t, 0, -\frac{c}{2})$.
-    \end{itemize}
+Поместим куб со стороной $c$ в прямоугольную систему координат так, чтобы его центр 
+совпадал с началом координат $O(0,0,0)$, а грани лежали в плоскостях 
+$x = \pm c/2$, $y = \pm c/2$, $z = \pm c/2$. На каждой из шести квадратных граней 
+проведём среднюю линию:
+\begin{itemize}
+    \item на гранях $x = \pm c/2$ — средние линии, параллельные оси $Oz$;
+    \item на гранях $y = \pm c/2$ — средние линии, параллельные оси $Ox$;
+    \item на гранях $z = \pm c/2$ — средние линии, параллельные оси $Oy$.
+\end{itemize}
 
-    \item \textbf{Выполнение разрезов (отсечение лишних частей куба).} Если рассматривать исходный единичный куб как сплошное тело, то икосаэдр получается из него серией плоских разрезов (рис.~\ref{fig:face_and_cut}б и рис.~\ref{fig:icosahedron_3d}):
-    \begin{itemize}
-        \item \textbf{8 угловых разрезов:} у каждой из $8$ вершин куба $K_1\text{--}K_8$ отсекается угловая треугольная пирамида секущей плоскостью, проходящей через три ближайшие к данной вершине точки икосаэдра на трёх смежных гранях куба. Например, у передней верхней вершины куба $K_1(\frac{c}{2}, \frac{c}{2}, \frac{c}{2})$ разрез проводится по плоскости $(A_1 B_1 C_1)$. Восемь таких сечений формируют $8$ «угловых» треугольных граней икосаэдра.
-        \item \textbf{12 клиновидных (рёберных) разрезов:} вдоль каждого из $12$ рёбер куба отсекаются клиновидные области парами плоскостей, опирающимися на рёбра икосаэдра на гранях куба и противоположные вершины угловых сечений. Например, от ребра $A_1 A_2$ на грани $x = +c/2$ строятся две треугольные грани $\triangle A_1 A_2 C_1$ и $\triangle A_1 A_2 C_3$ (к граням $z = \pm c/2$). Аналогично $6$ рёбер на гранях куба дают $6 \times 2 = 12$ «боковых» треугольных граней икосаэдра.
-    \end{itemize}
-    В сумме $8 + 12 = 20$ плоскостей отсечения образуют замкнутую поверхность правильного икосаэдра, полностью вписанного в куб.
-\end{enumerate}
+\subsubsection{Вывод положения вершин}
 
-\begin{figure}[H]
-\centering
-\begin{minipage}[t]{0.47\textwidth}
-    \centering
-    \begin{tikzpicture}[scale=4.3, >=Stealth]
-        % Square face [0,1]x[0,1]
-        \draw[thick, fill=blue!4] (0,0) rectangle (1,1);
-        % Midlines
-        \draw[dashed, gray!70] (0.5, 0) -- (0.5, 1);
-        \draw[dashed, gray!70] (0, 0.5) -- (1, 0.5);
-        % Geometric golden section construction
-        \draw[thin, orange!80!black, dashed] (0.5, 0) -- (1, 1);
-        % Circle arc from (1,1) with radius 0.5 to hypotenuse?
-        % Hypotenuse len = sqrt(5)/2 = 1.118. From (0.5,0) to (1,1) vector is (0.5, 1).
-        % Point at distance 0.5 from (1,1) along segment towards (0.5,0):
-        % (1,1) - 0.5/1.11803*(0.5,1) = (0.7764, 0.5528)
-        % Remaining from (0.5,0) has length a = 0.61803.
-        \draw[thin, orange!80!black] (0.5,0) -- (0.7764, 0.5528) node[midway, left=1pt, font=\scriptsize] {$a$};
-        \draw[thin, orange!80!black] (0.7764, 0.5528) -- (1, 1) node[midway, left=1pt, font=\scriptsize] {$\frac{c}{2}$};
-        \draw[thin, teal!70!black, densely dotted] (1, 0.5) arc[start angle=-90, end angle=-116.565, radius=0.5];
-        \fill[orange!80!black] (0.7764, 0.5528) circle (0.015);
-        \node[right=1pt, font=\scriptsize] at (1.0, 0.5) {$c$};
-        \node[below=2pt, font=\scriptsize] at (0.25, 0) {$c/2$};
-        \node[below=2pt, font=\scriptsize] at (0.75, 0) {$c/2$};
+На каждой выбранной средней линии симметрично относительно центра грани отложим по две 
+точки на расстоянии $t$ от центра. Тогда длина отрезка между ними равна $a = 2t$, а 
+отступы от краёв квадратной грани составляют 
+$\delta = \frac{c}{2} - t = \frac{c - a}{2}$.
 
-        % Face center and icosahedron edge A1-A2 along vertical midline x=0.5
-        % t = 0.3090, so y1 = 0.5+0.309 = 0.809, y2 = 0.5-0.309 = 0.191
-        \fill[black] (0.5, 0.5) circle (0.012);
-        \node[above right=1pt, font=\scriptsize] at (0.5, 0.5) {$O_{\text{гр}}$};
-
-        \draw[ultra thick, red!80!black] (0.5, 0.191) -- (0.5, 0.809);
-        \fill[red!80!black] (0.5, 0.809) circle (0.022) node[left=2pt, font=\small] {$A_1$};
-        \fill[red!80!black] (0.5, 0.191) circle (0.022) node[left=2pt, font=\small] {$A_2$};
-
-        % Dimension annotations
-        \draw[<->, thin, blue!70!black] (0.58, 0.5) -- (0.58, 0.809) node[midway, right=1pt, font=\scriptsize] {$t$};
-        \draw[<->, thin, blue!70!black] (0.58, 0.809) -- (0.58, 1.0) node[midway, right=1pt, font=\scriptsize] {$\delta$};
-        \draw[<->, thin, red!70!black] (0.42, 0.191) -- (0.42, 0.809) node[midway, left=1pt, font=\scriptsize] {$a=2t$};
-    \end{tikzpicture}
-    \caption*{а) Разметка грани куба ($c = 1$) и построение отрезка $a = \frac{\sqrt{5}-1}{2}c$}
-\end{minipage}
-\hfill
-\begin{minipage}[t]{0.47\textwidth}
-    \centering
-    \begin{tikzpicture}[scale=1.15, >=Stealth]
-        % Corner cut near K1 = (+h,+h,+h)
-        % Define 3D-like axes from corner K1 (top-front)
-        \coordinate (K1) at (0, 2.2);
-        % Three cube edges going out from K1:
-        % along -x (left-down): (-2.2, -1.0)
-        % along -y (right-down): (2.2, -1.0)
-        % along -z (straight down): (0, -2.5)
-        \coordinate (Ex) at (-2.4, 1.0);
-        \coordinate (Ey) at (2.4, 1.0);
-        \coordinate (Ez) at (0, -0.8);
-
-        % Face centers / midlines on the 3 faces meeting at K1
-        % Face z=+h (top face, spanned by K1->Ex and K1->Ey)
-        % Face x=+h (right face, spanned by K1->Ey and K1->Ez)
-        % Face y=+h (left face, spanned by K1->Ex and K1->Ez)
-        % Wait: let's match standard coordinates around K1:
-        % A1 on x=+h: offset from K1 is (0, -delta, -h)
-        % B1 on y=+h: offset from K1 is (-h, 0, -delta)
-        % C1 on z=+h: offset from K1 is (-delta, -h, 0)
-        % Use basis vectors: e_x = (-1.9, -0.85), e_y = (1.9, -0.85), e_z = (0, -2.3)
-        % Wait: K1 is (+h,+h,+h), so -e_x goes left-down, -e_y goes right-down, -e_z goes down.
-        % Let's compute exact positions with v_mx = (-2.3, -1.05), v_my = (2.3, -1.05), v_mz = (0, -2.6) for length c:
-        % delta = 0.191, h = 0.5
-        % A1 = K1 + 0.191*v_my + 0.5*v_mz
-        % B1 = K1 + 0.5*v_mx + 0.191*v_mz
-        % C1 = K1 + 0.191*v_mx + 0.5*v_my
-        \coordinate (K1) at (0, 2.3);
-        \coordinate (Vx) at (-2.6, 1.15); % K1 - c*e_x
-        \coordinate (Vy) at (2.6, 1.15);  % K1 - c*e_y
-        \coordinate (Vz) at (0, -0.8);    % K1 - c*e_z
-
-        % Vectors from K1:
-        % dmx = (-2.6, -1.15), dmy = (2.6, -1.15), dmz = (0, -3.1)
-        \coordinate (A1) at ($(K1) + 0.191*(2.6, -1.15) + 0.5*(0, -3.1)$);
-        \coordinate (B1) at ($(K1) + 0.5*(-2.6, -1.15) + 0.191*(0, -3.1)$);
-        \coordinate (C1) at ($(K1) + 0.191*(-2.6, -1.15) + 0.5*(2.6, -1.15)$);
-
-        % Adjacent face edges of icosahedron:
-        \coordinate (A2) at ($(K1) + 0.809*(2.6, -1.15) + 0.5*(0, -3.1)$);
-        \coordinate (B2) at ($(K1) + 0.5*(-2.6, -1.15) + 0.809*(0, -3.1)$);
-        \coordinate (C2) at ($(K1) + 0.809*(-2.6, -1.15) + 0.5*(2.6, -1.15)$);
-
-        % Shaded corner cut triangle A1-B1-C1
-        \fill[red!18, opacity=0.85] (A1) -- (B1) -- (C1) -- cycle;
-
-        % Cube corner edges (dashed for cut-away part)
-        \draw[dashed, thick, gray!70] (K1) -- (Vx);
-        \draw[dashed, thick, gray!70] (K1) -- (Vy);
-        \draw[dashed, thick, gray!70] (K1) -- (Vz);
-        \fill[gray!80!black] (K1) circle (1.8pt) node[above=2pt, font=\small] {$K_1$};
-
-        % Midlines on the 3 faces
-        \draw[dotted, blue!60] ($(K1)+0.5*(0,-3.1)$) -- ($(K1)+0.5*(0,-3.1)+0.95*(2.6,-1.15)$);
-        \draw[dotted, blue!60] ($(K1)+0.5*(-2.6,-1.15)$) -- ($(K1)+0.5*(-2.6,-1.15)+0.95*(0,-3.1)$);
-        \draw[dotted, blue!60] ($(K1)+0.5*(2.6,-1.15)$) -- ($(K1)+0.5*(2.6,-1.15)+0.95*(-2.6,-1.15)$);
-
-        % Cut triangle edges
-        \draw[very thick, red!80!black] (A1) -- (B1) -- (C1) -- cycle;
-        % Adjacent icosahedron edges on faces
-        \draw[very thick, blue!75!black] (A1) -- (A2);
-        \draw[very thick, blue!75!black] (B1) -- (B2);
-        \draw[very thick, blue!75!black] (C1) -- (C2);
-
-        % Vertices
-        \fill[red!80!black] (A1) circle (2pt) node[right=2pt, font=\small] {$A_1$};
-        \fill[red!80!black] (B1) circle (2pt) node[left=2pt, font=\small] {$B_1$};
-        \fill[red!80!black] (C1) circle (2pt) node[above right=1pt, font=\small] {$C_1$};
-        \fill[blue!75!black] (A2) circle (1.8pt) node[right=2pt, font=\scriptsize] {$A_2$};
-        \fill[blue!75!black] (B2) circle (1.8pt) node[left=2pt, font=\scriptsize] {$B_2$};
-        \fill[blue!75!black] (C2) circle (1.8pt) node[left=2pt, font=\scriptsize] {$C_2$};
-
-        \node[font=\footnotesize, red!70!black] at ($(A1)!0.5!(B1)!0.333!(C1)$) {разрез};
-    \end{tikzpicture}
-    \caption*{б) Угловой разрез куба у вершины $K_1$ плоскостью $(A_1 B_1 C_1)$}
-\end{minipage}
-\caption{Разметка граней единичного куба и схема углового отсечения при построении икосаэдра}
-\label{fig:face_and_cut}
-\end{figure}
-
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}[>=Stealth]
-    % Exact orthographic projection (az=34 deg, el=22 deg, scale=6.2)
-    % Cube vertices
-    \coordinate (K1) at (0.837,1.262);
-    \coordinate (K2) at (4.304,3.188);
-    \coordinate (K3) at (-0.837,4.486);
-    \coordinate (K4) at (-4.304,2.561);
-    \coordinate (K5) at (0.837,-4.486);
-    \coordinate (K6) at (4.304,-2.561);
-    \coordinate (K7) at (-0.837,-1.262);
-    \coordinate (K8) at (-4.304,-3.188);
-
-    % Icosahedron vertices
-    \coordinate (A1) at (-0.145,-1.364);
-    \coordinate (A2) at (-3.322,-0.561);
-    \coordinate (A3) at (3.322,0.561);
-    \coordinate (A4) at (0.145,1.364);
-    \coordinate (B1) at (2.570,1.127);
-    \coordinate (B2) at (2.570,-2.426);
-    \coordinate (B3) at (-2.570,2.426);
-    \coordinate (B4) at (-2.570,-1.127);
-    \coordinate (C1) at (-1.071,2.279);
-    \coordinate (C2) at (1.071,3.469);
-    \coordinate (C3) at (-1.071,-3.469);
-    \coordinate (C4) at (1.071,-2.279);
-
-    % Subtle shading of visible icosahedron faces
-    \fill[blue!8, opacity=0.45] (A1) -- (A2) -- (C1) -- cycle;
-    \fill[blue!10, opacity=0.45] (A1) -- (A2) -- (C3) -- cycle;
-    \fill[blue!14, opacity=0.45] (A1) -- (B1) -- (B2) -- cycle;
-    \fill[red!18, opacity=0.55] (A1) -- (B1) -- (C1) -- cycle; % front corner cut K1
-    \fill[blue!12, opacity=0.45] (A1) -- (B2) -- (C3) -- cycle;
-    \fill[blue!10, opacity=0.45] (A2) -- (B3) -- (C1) -- cycle;
-    \fill[blue!16, opacity=0.45] (A3) -- (B1) -- (B2) -- cycle;
-    \fill[blue!12, opacity=0.45] (A3) -- (B1) -- (C2) -- cycle;
-    \fill[blue!14, opacity=0.45] (B1) -- (C1) -- (C2) -- cycle;
-    \fill[blue!8, opacity=0.45] (B3) -- (C1) -- (C2) -- cycle;
-
-    % Hidden cube edges (touching K7 = (-h,-h,-h))
-    \draw[dashed, gray!75] (K7) -- (K3);
-    \draw[dashed, gray!75] (K7) -- (K6);
-    \draw[dashed, gray!75] (K7) -- (K8);
-
-    % Visible cube edges
-    \draw[thick, gray!80!black] (K1) -- (K2) -- (K3) -- (K4) -- cycle;
-    \draw[thick, gray!80!black] (K1) -- (K5) -- (K6) -- (K2);
-    \draw[thick, gray!80!black] (K1) -- (K4) -- (K8) -- (K5);
-    \draw[thick, gray!80!black] (K5) -- (K8);
-    \draw[thick, gray!80!black] (K3) -- (K6);
-    % Visible cube topology: K1(+,+,+), K2(+,-,+), K3(-,-,+), K4(-,+,+),
-    %                         K5(+,+,-), K6(+,-,-), K7(-,-,-), K8(-,+,-)
-    % Top face: K1-K2-K3-K4; Bottom: K5-K6-K7-K8; Verticals: K1-K5, K2-K6, K3-K7, K4-K8
-    \draw[thick, gray!80!black] (K1) -- (K2) -- (K3) -- (K4) -- cycle;
-    \draw[thick, gray!80!black] (K5) -- (K6) -- (K7) -- (K8) -- cycle;
-    \draw[thick, gray!80!black] (K1) -- (K5);
-    \draw[thick, gray!80!black] (K2) -- (K6);
-    \draw[thick, gray!80!black] (K3) -- (K7);
-    \draw[thick, gray!80!black] (K4) -- (K8);
-
-    % Icosahedron edges (all 30)
-    % Face-edges on cube faces (6 edges, one per face)
-    \draw[very thick, red!70!black] (A1) -- (A4); % x=+h face
-    \draw[very thick, red!70!black] (A2) -- (A3); % x=-h face
-    \draw[very thick, red!70!black] (B1) -- (B2); % y=+h face
-    \draw[very thick, red!70!black] (B3) -- (B4); % y=-h face
-    \draw[very thick, red!70!black] (C1) -- (C2); % z=+h face
-    \draw[very thick, red!70!black] (C3) -- (C4); % z=-h face
-
-    % Connecting edges (24 remaining edges)
-    \draw[thick, blue!60!black] (A1) -- (B1);
-    \draw[thick, blue!60!black] (A1) -- (B2);
-    \draw[thick, blue!60!black] (A1) -- (C1);
-    \draw[thick, blue!60!black] (A1) -- (C3);
-    \draw[thick, blue!60!black] (A4) -- (B1);
-    \draw[thick, blue!60!black] (A4) -- (B2);
-    \draw[thick, blue!60!black] (A4) -- (C2);
-    \draw[thick, blue!60!black] (A4) -- (C4);
-    \draw[thick, blue!60!black] (A2) -- (B3);
-    \draw[thick, blue!60!black] (A2) -- (B4);
-    \draw[thick, blue!60!black] (A2) -- (C1);
-    \draw[thick, blue!60!black] (A2) -- (C3);
-    \draw[thick, blue!60!black] (A3) -- (B3);
-    \draw[thick, blue!60!black] (A3) -- (B4);
-    \draw[thick, blue!60!black] (A3) -- (C2);
-    \draw[thick, blue!60!black] (A3) -- (C4);
-    \draw[thick, blue!60!black] (B1) -- (C2);
-    \draw[thick, blue!60!black] (B2) -- (C3);
-    \draw[thick, blue!60!black] (B3) -- (C1);
-    \draw[thick, blue!60!black] (B4) -- (C4);
-    \draw[thick, blue!60!black] (B1) -- (C1);
-    \draw[thick, blue!60!black] (B2) -- (C4);
-    \draw[thick, blue!60!black] (B3) -- (C2);
-    \draw[thick, blue!60!black] (B4) -- (C3);
-
-    % Vertex labels (selected visible ones)
-    \fill[red!80!black] (A1) circle (2.2pt) node[right=2pt, font=\scriptsize] {$A_1$};
-    \fill[red!80!black] (A4) circle (2.2pt) node[left=2pt,  font=\scriptsize] {$A_4$};
-    \fill[red!80!black] (B1) circle (2.2pt) node[above=2pt, font=\scriptsize] {$B_1$};
-    \fill[red!80!black] (C2) circle (2.2pt) node[above=2pt, font=\scriptsize] {$C_2$};
-\end{tikzpicture}
-\caption{Икосаэдр, вписанный в единичный куб (орфографическая проекция)}
-\label{fig:icosahedron_3d}
-\end{figure}
-
-% =========================================================
-\subsection{Вывод формул: длина ребра, объём и площадь поверхности}
-% =========================================================
-
-\subsubsection{Длина ребра икосаэдра}
-
-Пусть куб имеет ребро длиной $c$. Как следует из построения (раздел~2.1), вершины икосаэдра расположены на серединах средних линий граней куба. Рассмотрим ребро, соединяющее вершины $A_1\!\bigl(\tfrac{c}{2},\,t,\,0\bigr)$ и $C_1\!\bigl(t,\,0,\,\tfrac{c}{2}\bigr)$ (угловая грань, соответствующая вершине куба $K_1$). Его длина:
+Рассмотрим ребро, соединяющее вершины $A_1$ и $A_5$. Квадрат длины ребра
 \begin{equation}
-    |A_1 C_1|^2 = \left(\frac{c}{2}-t\right)^2 + t^2 + \left(\frac{c}{2}\right)^2.
+    |A_1 A_1|^2 = \delta^2 + t^2 + \left(\frac{c}{2}\right)^2.
     \label{eq:edge_deriv}
 \end{equation}
-Длина же <<грани-ребра>> $A_1 A_4$ (лежащего в плоскости $x=\tfrac{c}{2}$):
+Рассмотрим ребро, соединяющее вершины $A_1$ и $A_2$. Квадрат длины ребра
 \begin{equation}
     |A_1 A_4|^2 = (2t)^2 = 4t^2.
     \label{eq:face_edge}
 \end{equation}
-Для правильного икосаэдра все рёбра одинаковы: $|A_1 C_1| = |A_1 A_4| = a$. Приравниваем~(\ref{eq:edge_deriv}) и~(\ref{eq:face_edge}):
+Для правильного икосаэдра все рёбра одинаковы: $|A_1 C_1| = |A_1 A_4| = a$. 
+Приравниваем~(\ref{eq:edge_deriv}) и~(\ref{eq:face_edge}) и раскрываем $\delta$.
 \begin{equation}
     \left(\frac{c}{2}-t\right)^2 + t^2 + \frac{c^2}{4} = 4t^2.
 \end{equation}
-Раскрываем скобки:
 \begin{equation}
     \frac{c^2}{4} - ct + t^2 + t^2 + \frac{c^2}{4} = 4t^2 \implies \frac{c^2}{2} - ct = 2t^2 \implies 2t^2 + ct - \frac{c^2}{2} = 0.
 \end{equation}
-Решаем квадратное уравнение относительно $t$ (берём положительный корень):
+Решаем квадратное уравнение относительно $t$ (берём положительный корень).
 \begin{equation}
     t = \frac{-c + \sqrt{c^2 + 4c^2}}{4} = \frac{c(\sqrt{5}-1)}{4}.
 \end{equation}
-Следовательно, длина ребра икосаэдра:
+Следовательно, длина ребра икосаэдра
 \begin{equation}
-    \boxed{a = 2t = \frac{(\sqrt{5}-1)}{2}\,c \approx 0{,}6180\,c.}
+    a = 2t = \frac{(\sqrt{5}-1)}{2}\,c \approx 0{,}6180\,c.
     \label{eq:icosa_edge}
 \end{equation}
-Это в точности отношение золотого сечения $\varphi^{-1} = \tfrac{\sqrt{5}-1}{2}$.
-
-\textbf{Числовой результат} (для единичного куба $c=1$~ед.):
+Для единичного куба $c=1$~ед.
 \begin{equation}
     a = \frac{\sqrt{5}-1}{2} \approx 0{,}6180~\text{ед.}
 \end{equation}
+
+\subsubsection{Координаты вершин}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{|c|C|C|C|}
+    \hline
+    Вершина & Точные координаты & Приближённо & Грань куба \\
+    \hline
+    $A_1$ & $\left(0,\; \phantom{-}t,\; \phantom{-}\tfrac{1}{2}\right)$ & $(0,\; \phantom{-}0{,}309,\; \phantom{-}0{,}5)$ & $z = +\tfrac{1}{2}$ \\
+    $A_2$ & $\left(0,\; -t,\; \phantom{-}\tfrac{1}{2}\right)$ & $(0,\; -0{,}309,\; \phantom{-}0{,}5)$ & $z = +\tfrac{1}{2}$ \\
+    $A_3$ & $\left(0,\; \phantom{-}t,\; -\tfrac{1}{2}\right)$ & $(0,\; \phantom{-}0{,}309,\; -0{,}5)$ & $z = -\tfrac{1}{2}$ \\
+    $A_4$ & $\left(0,\; -t,\; -\tfrac{1}{2}\right)$ & $(0,\; -0{,}309,\; -0{,}5)$ & $z = -\tfrac{1}{2}$ \\
+    $A_5$ & $\left(\phantom{-}t,\; \phantom{-}\tfrac{1}{2},\; 0\right)$ & $(\phantom{-}0{,}309,\; \phantom{-}0{,}5,\; 0)$ & $y = +\tfrac{1}{2}$ \\
+    $A_6$ & $\left(-t,\; \phantom{-}\tfrac{1}{2},\; 0\right)$ & $(-0{,}309,\; \phantom{-}0{,}5,\; 0)$ & $y = +\tfrac{1}{2}$ \\
+    $A_7$ & $\left(\phantom{-}t,\; -\tfrac{1}{2},\; 0\right)$ & $(\phantom{-}0{,}309,\; -0{,}5,\; 0)$ & $y = -\tfrac{1}{2}$ \\
+    $A_8$ & $\left(-t,\; -\tfrac{1}{2},\; 0\right)$ & $(-0{,}309,\; -0{,}5,\; 0)$ & $y = -\tfrac{1}{2}$ \\
+    $A_9$ & $\left(\phantom{-}\tfrac{1}{2},\; 0,\; \phantom{-}t\right)$ & $(\phantom{-}0{,}5,\; 0,\; \phantom{-}0{,}309)$ & $x = +\tfrac{1}{2}$ \\
+    $A_{10}$ & $\left(\phantom{-}\tfrac{1}{2},\; 0,\; -t\right)$ & $(\phantom{-}0{,}5,\; 0,\; -0{,}309)$ & $x = +\tfrac{1}{2}$ \\
+    $A_{11}$ & $\left(-\tfrac{1}{2},\; 0,\; \phantom{-}t\right)$ & $(-0{,}5,\; 0,\; \phantom{-}0{,}309)$ & $x = -\tfrac{1}{2}$ \\
+    $A_{12}$ & $\left(-\tfrac{1}{2},\; 0,\; -t\right)$ & $(-0{,}5,\; 0,\; -0{,}309)$ & $x = -\tfrac{1}{2}$ \\
+    \hline
+\end{tabularx}
+\end{table}
+
+\begin{center}
+  {\large\bfseries Правильный икосаэдр, вписанный в единичный куб}
+
+  \vspace{0.3cm}
+  \begin{tikzpicture}
+    \directlua{draw_icosahedron_in_cube()}
+  \end{tikzpicture}
+\end{center}
 
 % ---------------------------------------------------------
 \subsubsection{Объём икосаэдра}
 % ---------------------------------------------------------
 
-Объём правильного икосаэдра с ребром $a$ вычисляется по стандартной формуле:
+Объём правильного икосаэдра с ребром $a$~:
 \begin{equation}
     V_{\text{ик}} = \frac{5(3+\sqrt{5})}{12}\,a^3.
     \label{eq:icosa_vol_a}
 \end{equation}
-Подставляем $a = \tfrac{\sqrt{5}-1}{2}\,c$:
+Подставляем $a = \tfrac{\sqrt{5}-1}{2}\,c$~:
 \begin{align}
-    V_{\text{ик}} &= \frac{5(3+\sqrt{5})}{12} \left(\frac{\sqrt{5}-1}{2}\right)^3 c^3 \notag\\
-    &= \frac{5(3+\sqrt{5})}{12} \cdot \frac{(\sqrt{5}-1)^3}{8}\,c^3.
+    V_{\text{ик}} = \frac{5(3+\sqrt{5})}{12} \left(\frac{\sqrt{5}-1}{2}\right)^3 c^3 
+    = \frac{5(3+\sqrt{5})}{12} \cdot \frac{(\sqrt{5}-1)^3}{8}\,c^3.
     \label{eq:icosa_vol_c_full}
 \end{align}
-Упрощаем $(\sqrt{5}-1)^3 = (\sqrt{5})^3 - 3(\sqrt{5})^2 + 3\sqrt{5} - 1 = 5\sqrt{5} - 15 + 3\sqrt{5} - 1 = 8\sqrt{5} - 16 = 8(\sqrt{5}-2)$:
+Упрощаем $(\sqrt{5}-1)^3 = (\sqrt{5})^3 - 3(\sqrt{5})^2 + 3\sqrt{5} - 1 = 5\sqrt{5} - 15 + 3\sqrt{5} - 1 = 8\sqrt{5} - 16 = 8(\sqrt{5}-2)$~:
 \begin{equation}
     V_{\text{ик}} = \frac{5(3+\sqrt{5})}{12}\cdot\frac{8(\sqrt{5}-2)}{8}\,c^3 = \frac{5(3+\sqrt{5})(\sqrt{5}-2)}{12}\,c^3.
 \end{equation}
-$(3+\sqrt{5})(\sqrt{5}-2) = 3\sqrt{5}-6+5-2\sqrt{5} = \sqrt{5}-1$, поэтому:
+Упрощаем $(3+\sqrt{5})(\sqrt{5}-2) = 3\sqrt{5}-6+5-2\sqrt{5} = \sqrt{5}-1$~:
 \begin{equation}
-    \boxed{V_{\text{ик}} = \frac{5(\sqrt{5}-1)}{12}\,c^3 \approx 0{,}2523\,c^3.}
+    V_{\text{ик}} = \frac{5(\sqrt{5}-1)}{12}\,c^3 \approx 0{,}2523\,c^3.
     \label{eq:icosa_vol}
 \end{equation}
-
-\textbf{Числовой результат} (для $c=1$~ед.):
+Для единичного куба $c=1$~ед.
 \begin{equation}
     V_{\text{ик}} = \frac{5(\sqrt{5}-1)}{12} \approx 0{,}2523~\text{ед.}^3
 \end{equation}
-Для сравнения: объём единичного куба равен $V_{\text{куб}} = c^3 = 1$~ед.$^3$, т.\,е. икосаэдр занимает $\approx 25{,}23\%$ объёма куба.
 
 % ---------------------------------------------------------
 \subsubsection{Площадь поверхности икосаэдра}
 % ---------------------------------------------------------
 
-Правильный икосаэдр имеет $20$ равносторонних треугольных граней. Площадь одного правильного треугольника со стороной $a$:
+Правильный икосаэдр имеет $20$ равносторонних треугольных граней. Площадь одного правильного треугольника со стороной $a$~:
 \begin{equation}
     S_{\triangle} = \frac{\sqrt{3}}{4}a^2.
 \end{equation}
-Полная площадь поверхности:
+Полная площадь поверхности
 \begin{equation}
     S_{\text{ик}} = 20\cdot\frac{\sqrt{3}}{4}\,a^2 = 5\sqrt{3}\,a^2.
     \label{eq:icosa_surf_a}
 \end{equation}
-Подставляем $a = \tfrac{\sqrt{5}-1}{2}\,c$:
+Подставляем $a = \tfrac{\sqrt{5}-1}{2}\,c$~:
 \begin{equation}
     S_{\text{ик}} = 5\sqrt{3}\left(\frac{\sqrt{5}-1}{2}\right)^2 c^2 = 5\sqrt{3}\cdot\frac{6-2\sqrt{5}}{4}\,c^2 = \frac{5\sqrt{3}(3-\sqrt{5})}{2}\cdot\frac{c^2}{1}.
 \end{equation}
-Поскольку $(\sqrt{5}-1)^2 = 6-2\sqrt{5}$:
+Поскольку $(\sqrt{5}-1)^2 = 6-2\sqrt{5}$~:
 \begin{equation}
     \boxed{S_{\text{ик}} = \frac{5\sqrt{3}\,(6-2\sqrt{5})}{4}\,c^2 = \frac{5\sqrt{3}(\sqrt{5}-1)^2}{4}\,c^2 \approx 1{,}1756\,c^2.}
     \label{eq:icosa_surf}
 \end{equation}
-
-\textbf{Числовой результат} (для $c=1$~ед.):
+Для единичного куба $c=1$~ед.
 \begin{equation}
     S_{\text{ик}} = \frac{5\sqrt{3}(6-2\sqrt{5})}{4} \approx 1{,}1756~\text{ед.}^2
 \end{equation}
-
-\subsection{Итоговая таблица результатов (задача а)}
-
-\begin{table}[H]
-\centering
-\caption{Геометрические характеристики правильного икосаэдра, вписанного в куб со стороной $c$}
-\label{tab:icosa_results}
-\begin{tabularx}{0.92\textwidth}{|l|C|C|}
-\hline
-\textbf{Характеристика} & \textbf{Формула через $c$} & \textbf{Значение при $c=1$} \\
-\hline
-Длина ребра $a$ & $\dfrac{\sqrt{5}-1}{2}\,c$ & $\approx 0{,}6180$ ед. \\[6pt]
-\hline
-Объём $V_{\text{ик}}$ & $\dfrac{5(\sqrt{5}-1)}{12}\,c^3$ & $\approx 0{,}2523$ ед.$^3$ \\[6pt]
-\hline
-Площадь поверхности $S_{\text{ик}}$ & $\dfrac{5\sqrt{3}\,(\sqrt{5}-1)^2}{4}\,c^2$ & $\approx 1{,}1756$ ед.$^2$ \\[6pt]
-\hline
-\end{tabularx}
-\end{table}
 
 % =========================================================
 \section{Задача б). Удельное сопротивление кремния, легированного бором}
 % =========================================================
 
-\subsection{Исходные данные}
+\subsection{Дано}
 
 \begin{itemize}
-    \item Легирующая примесь: бор (акцептор), $p$-тип проводимости.
-    \item Концентрация примеси: $N_A = 10^{17}~\text{см}^{-3}$.
-    \item Подвижность дырок: $\mu_p = 450~\text{см}^2/(\text{В}{\cdot}\text{с})$.
-    \item Эффективные массы носителей: $m^* = 1 \cdot m_e$ (условно).
-    \item Уровень акцептора: $\Delta E_A = 0{,}045~\text{эВ}$ от края валентной зоны.
-    \item Температура: $T = 300~\text{К}$ (комнатная), $kT \approx 0{,}02585~\text{эВ}$.
+    \item Легирован B, $p$-тип проводимости.
+    \item $N_A = 10^{17}~\text{см}^{-3}$.
+    \item $\mu_p = 450~\text{см}^2/(\text{В}{\cdot}\text{с})$.
+    \item $m^* = m_e$.
+    \item $\Delta E_A = 0{,}045~\text{эВ}$ от края валентной зоны.
+    \item $T = 300~\text{К}$, $kT \approx 0{,}02585~\text{эВ}$.
 \end{itemize}
 
 \subsection{Определение концентрации свободных носителей}
 
 \subsubsection{Концентрация собственных носителей кремния}
 
-Для собственного кремния при $T = 300~\text{К}$:
+Для собственного кремния при $T = 300~\text{К}$~:
 \begin{equation}
     n_i \approx 1{,}5 \times 10^{10}~\text{см}^{-3}.
 \end{equation}
@@ -574,78 +565,77 @@ $(3+\sqrt{5})(\sqrt{5}-2) = 3\sqrt{5}-6+5-2\sqrt{5} = \sqrt{5}-1$, поэтом�
 
 \subsubsection{Степень ионизации акцепторной примеси}
 
-Вероятность ионизации акцептора (заселённость уровня дыркой) определяется статистикой Ферми--Дирака. Для акцептора на глубине $\Delta E_A = 0{,}045~\text{эВ}$ от потолка валентной зоны доля ионизированных акцепторов:
+Вероятность ионизации акцептора (заселённость уровня дыркой) определяется статистикой 
+Ферми--Дирака. Для акцептора на глубине $\Delta E_A = 0{,}045~\text{эВ}$ от потолка 
+валентной зоны доля ионизированных акцепторов~:
 \begin{equation}
     f_A^{+} = \frac{1}{1 + g\,\exp\!\left(\dfrac{E_A - E_F}{kT}\right)},
 \end{equation}
-где $g = 4$ — фактор вырождения для акцепторов бора. При $N_A = 10^{17}~\text{см}^{-3}$ и $\Delta E_A/kT = 0{,}045/0{,}02585 \approx 1{,}74$:
+где $g = 4$ — фактор вырождения для акцепторов бора. 
 
-При достаточно большой концентрации $N_A$ и не слишком малой температуре акцептор можно считать полностью ионизированным ($f_A^+ \approx 1$). Численно проверим: уровень Ферми в $p$-полупроводнике сдвигается ниже середины запрещённой зоны, а уровень акцептора расположен всего на $0{,}045~\text{эВ}$ выше валентной зоны. При $kT = 0{,}026~\text{эВ}$ разность $E_F - E_A \approx -(0{,}1 \ldots 0{,}2)~\text{эВ}$ (Ферми лежит между $E_A$ и серединой запрещённой зоны), т.\,е. $\exp\!\bigl((E_A - E_F)/kT\bigr) \ll 1$, и $f_A^+ \approx 1$.
-
-Таким образом:
+При достаточно большой концентрации $N_A$ и не слишком малой температуре акцептор можно 
+считать полностью ионизированным $f_A^+ \approx 1$. Таким образом~:
 \begin{equation}
     p \approx N_A = 10^{17}~\text{см}^{-3}.
 \end{equation}
 
 \subsubsection{Уточнение через уравнение нейтральности}
 
-Из уравнения электронейтральности $p = n + N_A^-$. При полной ионизации $N_A^- \approx N_A$ и $n = n_i^2/p \approx (1{,}5\cdot10^{10})^2/10^{17} \approx 2{,}25\cdot10^{3}~\text{см}^{-3} \ll p$. Следовательно, принятое приближение $p \approx N_A$ справедливо с точностью до $10^{-14}$.
+Из уравнения электронейтральности $p = n + N_A^-$. При полной ионизации 
+$N_A^- \approx N_A$ и 
+$n = n_i^2/p \approx (1{,}5\cdot10^{10})^2/10^{17} \approx 2{,}25\cdot10^{3}~\text{см}^{-3} \ll p$. 
+Следовательно, принятое приближение $p \approx N_A$ справедливо с точностью до $10^{-14}$.
 
 \subsection{Расчёт удельного сопротивления}
 
-Удельная проводимость $p$-типа:
+Удельная проводимость $p$-типа~:
 \begin{equation}
     \sigma = e\,p\,\mu_p + e\,n\,\mu_n \approx e\,p\,\mu_p,
     \label{eq:conductivity}
 \end{equation}
-поскольку $n \ll p$. Удельное сопротивление:
+поскольку $n \ll p$. Удельное сопротивление
 \begin{equation}
     \rho = \frac{1}{\sigma} = \frac{1}{e\,p\,\mu_p}.
     \label{eq:resistivity}
 \end{equation}
-Подставляем числовые значения:
+Подставляем числовые значения~:
 \begin{equation}
     e = 1{,}602\times10^{-19}~\text{Кл},\quad
     p = 10^{17}~\text{см}^{-3} = 10^{23}~\text{м}^{-3},\quad
     \mu_p = 450~\text{см}^2/(\text{В}{\cdot}\text{с}) = 0{,}0450~\text{м}^2/(\text{В}{\cdot}\text{с}).
 \end{equation}
 \begin{align}
-    \rho &= \frac{1}{1{,}602\times10^{-19} \cdot 10^{23} \cdot 0{,}0450} \notag\\
-         &= \frac{1}{1{,}602\times10^{-19} \cdot 4{,}50\times10^{21}} \notag\\
-         &= \frac{1}{720{,}9} \approx 1{,}387\times10^{-3}~\text{Ом}{\cdot}\text{м}.
+    \rho &= \frac{1}{1{,}602\times10^{-19} \cdot 10^{23} \cdot 0{,}0450} = \notag\\
+         &= \frac{1}{1{,}602\times10^{-19} \cdot 4{,}50\times10^{21}} = \notag\\
+         &= \frac{1}{720{,}9} \approx 1{,}387\times10^{-3}~\text{Ом}{\cdot}\text{м} = \notag\\ 
+         &= 0{,}139~\text{Ом}{\cdot}\text{см}.
 \end{align}
-В традиционных единицах:
-\begin{equation}
-    \boxed{\rho \approx 1{,}39\times10^{-3}~\text{Ом}{\cdot}\text{м} = 0{,}139~\text{Ом}{\cdot}\text{см}.}
-    \label{eq:rho_result}
-\end{equation}
 
-\subsection{Обсуждение результата}
+Полученное значение $\rho \approx 0{,}14~\text{Ом}{\cdot}\text{см}$ хорошо согласуется 
+с табличными данными для кремния $p$-типа при $N_A = 10^{17}~\text{см}^{-3}$. 
+Незначительное расхождение обусловлено тем, что в задаче задана подвижность 
+$450~\text{см}^2/(\text{В}{\cdot}\text{с})$, тогда как реальная подвижность дырок при 
+данном уровне легирования несколько ниже из-за рассеяния на ионизированных примесях.
 
-Полученное значение $\rho \approx 0{,}14~\text{Ом}{\cdot}\text{см}$ хорошо согласуется с табличными данными для кремния $p$-типа при $N_A = 10^{17}~\text{см}^{-3}$ (справочные значения: $0{,}10 \ldots 0{,}15~\text{Ом}{\cdot}\text{см}$ в зависимости от реальной подвижности с учётом рассеяния на примесях). Незначительное расхождение обусловлено тем, что в задаче задана подвижность $450~\text{см}^2/(\text{В}{\cdot}\text{с})$, тогда как реальная подвижность дырок при данном уровне легирования несколько ниже из-за рассеяния на ионизированных примесях.
-
-Физическое обоснование принятых приближений:
-\begin{enumerate}
-    \item \textbf{Полная ионизация:} $\Delta E_A = 0{,}045~\text{эВ} \approx 1{,}74\,kT$ при $T=300~\text{К}$ — уровень акцептора расположен достаточно близко к валентной зоне, поэтому при комнатной температуре практически все акцепторы ионизированы.
-    \item \textbf{Пренебрежение электронами:} $n \approx 2{,}25 \times 10^3~\text{см}^{-3} \ll p = 10^{17}~\text{см}^{-3}$ — вклад электронов в проводимость пренебрежимо мал.
-    \item \textbf{Эффективные массы $= 1$:} по условию задачи принято $m^*_p = m^*_n = m_e$, что не влияет на конечный расчёт $\rho$, поскольку подвижность задана непосредственно.
-\end{enumerate}
+$n \approx 2{,}25 \times 10^3~\text{см}^{-3} \ll p = 10^{17}~\text{см}^{-3}$ — вклад электронов в проводимость пренебрежимо мал.
+По условию задачи принято $m^*_p = m^*_n = m_e$, что не влияет на конечный расчёт $\rho$, поскольку подвижность задана непосредственно.
 
 % =========================================================
 \section{Выводы}
 % =========================================================
 
 \begin{enumerate}
-    \item Правильный икосаэдр вписывается в куб со стороной $c$ путём размещения $12$ вершин на $6$ гранях куба по $2$ вершины на каждой, причём каждая пара вершин делит диагональ соответствующей грани в отношении золотого сечения.
+    \item Правильный икосаэдр вписывается в куб со стороной $c$ путём размещения $12$ 
+    вершин на $6$ гранях куба по $2$ вершины на каждой.
 
-    \item Геометрические характеристики икосаэдра через сторону куба $c$:
+    \item Геометрические параметры единичного куба~:
     \begin{itemize}
-        \item длина ребра: $a = \dfrac{\sqrt{5}-1}{2}\,c \approx 0{,}6180\,c$;
-        \item объём: $V = \dfrac{5(\sqrt{5}-1)}{12}\,c^3 \approx 0{,}2523\,c^3$;
-        \item площадь поверхности: $S = \dfrac{5\sqrt{3}\,(\sqrt{5}-1)^2}{4}\,c^2 \approx 1{,}1756\,c^2$.
+        \item длина ребра~: $a = \dfrac{\sqrt{5}-1}{2} \approx 0{,}6180$~;
+        \item объём~: $V = \dfrac{5(\sqrt{5}-1)}{12} \approx 0{,}2523$~;
+        \item площадь поверхности~: $S = \dfrac{5\sqrt{3}\,(\sqrt{5}-1)^2}{4} \approx 1{,}1756$~.
     \end{itemize}
 
-    \item Удельное сопротивление кремния $p$-типа, легированного бором до $N_A = 10^{17}~\text{см}^{-3}$ при подвижности дырок $\mu_p = 450~\text{см}^2/(\text{В}{\cdot}\text{с})$:
+    \item Удельное сопротивление кремния $p$-типа, легированного бором до $N_A = 10^{17}~\text{см}^{-3}$ при подвижности дырок $\mu_p = 450~\text{см}^2/(\text{В}{\cdot}\text{с})$~:
     \begin{equation*}
         \rho = \frac{1}{e N_A \mu_p} \approx 0{,}139~\text{Ом}{\cdot}\text{см}.
     \end{equation*}

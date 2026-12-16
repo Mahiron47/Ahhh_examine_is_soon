@@ -1,0 +1,29 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 21,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "mingw32-glut",
+      "displayName": "MinGW 32-bit with bundled GLUT",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build32",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_COMPILER": "C:/msys64/mingw32/bin/g++.exe"
+      },
+      "environment": {
+        "PATH": "C:/msys64/mingw32/bin;C:/msys64/ucrt64/bin;$penv{PATH}"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "mingw32-glut",
+      "configurePreset": "mingw32-glut"
+    }
+  ]
+}
