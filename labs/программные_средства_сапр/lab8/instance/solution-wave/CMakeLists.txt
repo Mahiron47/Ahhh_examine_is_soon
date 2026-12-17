@@ -10,14 +10,3 @@ add_custom_command(TARGET solution-wave POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "$<TARGET_FILE:GLUT::GLUT>" "${field}" "$<TARGET_FILE_DIR:solution-wave>"
     VERBATIM)
-
-set(WAVE_OUTPUT_FILE "result.txt" CACHE STRING "Имя или путь к файлу с результатом")
-
-# Кнопка запуска CMake Tools показывает только исполняемые цели.
-get_filename_component(output_path "${WAVE_OUTPUT_FILE}" ABSOLUTE BASE_DIR "${PROJECT_SOURCE_DIR}")
-configure_file(save.cpp.in save.cpp @ONLY)
-add_executable(solution-wave-save "${CMAKE_CURRENT_BINARY_DIR}/save.cpp")
-add_dependencies(solution-wave-save solution-wave)
-if(MINGW)
-    target_link_options(solution-wave-save PRIVATE -municode -static)
-endif()

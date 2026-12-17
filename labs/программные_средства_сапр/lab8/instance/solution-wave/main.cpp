@@ -107,7 +107,26 @@ int solve(Matrix2& matrix, int argc, wchar_t** argv) {
     }
 
     if (argc == 2) {
-        std::ofstream file{std::filesystem::path(argv[1])};
+        const std::filesystem::path outputPath(argv[1]);
+        std::error_code error;
+        const auto parentPath = outputPath.parent_path();
+        
+        if (!parentPath.empty()) {
+            std::filesystem::create_directories(parentPath, error);
+        }
+
+        if (error) {
+            std::cerr << "Не удалось создать папки для выходного файла.\n";
+            return -1;
+        }
+
+        std::ofstream file{outputPath};
+
+        if (!file.is_open()) {
+            std::cerr << "Не удалось открыть выходной файл.\n";
+            return -1;
+        }
+
         printGrid(file, matrix);
         file.close();
     

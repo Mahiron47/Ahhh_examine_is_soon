@@ -1,0 +1,16 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "solution-wave-save",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${command:cmake.launchTargetPath}",
+      "args": [
+        "${workspaceFolder}/out/result.txt"
+      ],
+      "cwd": "${workspaceFolder}",
+      "externalConsole": true
+    }
+  ]
+}
