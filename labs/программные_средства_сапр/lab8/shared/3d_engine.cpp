@@ -40,7 +40,7 @@ void drawGrid() {
     glColor3f(0.47f, 0.61f, 0.72f);
     for (int y = 0; y < size.y; ++y) {
         for (int x = 0; x < size.x; ++x) {
-            if (field->get({x, y}).symbol == '%') square(x + 0.5f, y + 0.5f, 1.0f);
+            if (field->get(Pos2 {x, y}).symbol == '%') square(x + 0.5f, y + 0.5f, 1.0f);
         }
     }
     glEnd();

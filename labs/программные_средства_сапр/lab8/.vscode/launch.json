@@ -10,7 +10,7 @@
         "${workspaceFolder}/out/result.txt"
       ],
       "cwd": "${workspaceFolder}",
-      "externalConsole": true
+      "console": "integratedTerminal"
     }
   ]
 }
