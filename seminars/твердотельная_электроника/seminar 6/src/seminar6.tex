@@ -1,0 +1,777 @@
+\documentclass[12pt,a4paper]{article}
+
+% --- Настройка языка и шрифтов для LuaLaTeX ---
+\usepackage{fontspec}
+\defaultfontfeatures{Ligatures=TeX,Scale=MatchLowercase}
+
+\setmainfont{Alice-Regular}[
+    Path=font/,
+    Extension=.ttf,
+    BoldFont = Alice-Regular,
+    ItalicFont = Alice-Regular,
+    BoldItalicFont = Alice-Regular,
+    BoldFeatures = {FakeBold=1.6},
+    ItalicFeatures = {FakeSlant=0.2},
+    BoldItalicFeatures = {FakeBold=1.6,FakeSlant=0.2}
+]
+
+\newfontfamily\cyrillicfont{Alice-Regular}[
+    Path=font/,
+    Extension=.ttf,
+    BoldFont = Alice-Regular,
+    ItalicFont = Alice-Regular,
+    BoldItalicFont = Alice-Regular,
+    BoldFeatures = {FakeBold=1.6},
+    ItalicFeatures = {FakeSlant=0.2},
+    BoldItalicFeatures = {FakeBold=1.6,FakeSlant=0.2}
+]
+
+\usepackage{polyglossia}
+\setmainlanguage{russian}
+\setsansfont{TeX Gyre Heros}
+\setmonofont{TeX Gyre Cursor}
+
+\usepackage{graphicx}        					% Графика
+\usepackage{amsmath, amsfonts, amssymb, amsthm}	% Математика
+\usepackage{chemfig}
+\usepackage[version=4,arrows=pgf-filled,
+            textfontname=sffamily,
+            mathfontname=mathsf]{mhchem}
+\usepackage[protrusion=false]{microtype}       % Микротипографика
+\usepackage{braket} 						% Braket нотация для квантовой механики
+\usepackage{unicode-math} 					% Современный пакет для математики в LuaLaTeX
+\usepackage{longtable}       				% Таблицы с разрывом страниц
+\usepackage{tikz}           				% Рисование
+\usepackage[europeanresistors]{circuitikz}	% Рисование электрических схем в европейском стиле
+\usepackage{listings}						% Для отображения кода
+\usepackage{tabularx}       				% Для таблиц во всю ширину
+\usepackage{array}		  					% Для расширенных возможностей таблиц
+\usepackage{float}          				% Для точного позиционирования фигур
+\usepackage{pgfplots}                          % Для построения графиков
+\usepackage{caption}                           % Для настройки подписей к рисункам и таблицам
+\usepackage{xfp}                               % Для вычислений в LaTeX
+\usepackage{luacode}                           % Для выполнения Lua-кода в документе    
+\pgfplotsset{compat=1.18}
+\usepackage[paper=a4paper,
+            top=20mm,
+            bottom=20mm,
+            left=10mm,
+            right=10mm,
+            footskip=0.4in 
+]{geometry}
+
+\usetikzlibrary{arrows.meta}
+
+% --- Колонтитулы ---
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+
+% --- Теоремы и окружения ---
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\renewcommand\lstlistingname{Исходный код}
+
+\lstdefinestyle{main}{
+	backgroundcolor=\color{gray!8},   
+	commentstyle=\color{green!50!black},
+	keywordstyle=\color{blue!80!black},
+	numberstyle=\small\color{darkgray},
+	stringstyle=\rmfamily\color{orange!90!black},
+	basicstyle=\ttfamily\small,
+	breakatwhitespace=false,         
+	breaklines=true,                   
+	keepspaces=true,                 
+	numbers=left,                    
+	numbersep=8pt,                  
+	showspaces=false,                
+	showstringspaces=false,
+	showtabs=false,                  
+	tabsize=4
+}	
+
+\lstset{style=main}
+
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\renewcommand{\arraystretch}{1.25}
+
+\begin{luacode*}
+    data = require("data")
+
+    -- Десятичная запятая и округление только на этапе вывода.
+    function print_value(x, places, scientific)
+        local fmt = "%." .. places .. (scientific and "e" or "f")
+        local value = string.format(fmt, x)
+        local mantissa, exponent = value:match("^(.-)e([+-]%d+)$")
+        tex.sprint(((mantissa or value):gsub("%.", "{,}")))
+        if exponent then
+            tex.sprint("\\cdot 10^{" .. tonumber(exponent) .. "}")
+        end
+    end
+\end{luacode*}
+\newcommand{\val}[2]{\directlua{print_value(data.#1, #2, false)}}
+\newcommand{\sci}[2]{\directlua{print_value(data.#1, #2, true)}}
+\newcommand{\mobunit}{\frac{\text{см}^2}{\text{В}\cdot\text{с}}}
+\newcommand{\gunit}{\frac{\text{с}}{\text{см}^4}}
+\newcommand{\nm}[1]{\val{#1 * 1e7}{3}}
+\newcommand{\um}[1]{\val{#1 * 1e4}{3}}
+\newcommand{\diffunit}{\frac{\text{см}^2}{\text{с}}}
+\definecolor{donor}{HTML}{205884}
+\definecolor{acceptor}{HTML}{A33C2A}
+\fancyhead[L]{\small Твердотельная электроника}
+\fancyhead[R]{\small Семинар 6 \quad Вариант 1}
+\fancyfoot[C]{\small\thepage}
+\setlength{\headheight}{15pt}
+
+\begin{document}
+
+\section{\large\textnormal{Построить профиль легирования $n^+$--$p$--$n$-транзистора с резкими переходами. Показать границы областей пространственного заряда (ОПЗ) при $U=0$ и ширины нейтральных областей эмиттера и базы.}}
+
+\begin{figure}[H]
+    \centering\begin{minipage}[t]{0.3\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{|X|}
+            \hline
+            \multicolumn{1}{|C|}{Дано} \\
+            \hline
+            $N_\text{э}=10^{20}$ см$^{-3}$ \\
+            $N_\text{б}=10^{18}$ см$^{-3}$ \\
+            $N_\text{к}=10^{15}$ см$^{-3}$ \\
+            $X_{j\text{э}}=0{,}10$ мкм \\
+            $X_{j\text{к}}=0{,}22$ мкм \\
+            \hline
+            \multicolumn{1}{|C|}{Найти} \\
+            \hline
+            Профиль $N(x)$ \\
+            Границы ОПЗ, $W_\text{э}$ и $W_\text{б}$ \\
+            \hline
+        \end{tabularx}
+
+        \medskip
+        \raggedright
+        Координату $x$ отсчитываем от поверхности эмиттера в глубь кристалла.
+
+    \end{minipage}\hfill\begin{minipage}[t]{0.7\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{C|}
+            \hline
+            Решение \\
+            \hline
+        \end{tabularx}
+
+        \vspace{0.5em}
+        \hspace{0.025\textwidth}
+        \begin{minipage}[t]{0.95\textwidth}
+
+            Пусть $N(x)=N_D(x)-N_A(x)$. В эмиттере и коллекторе преобладают
+            доноры, в базе --- акцепторы. Для резких переходов профиль ступенчатый.
+            Если $x$ задан в нм, то
+            \[
+                N(x)=\begin{cases}
+                    +10^{20}\text{ см}^{-3}, & 0\le x<100,\\
+                    -10^{18}\text{ см}^{-3}, & 100\le x<220,\\
+                    +10^{15}\text{ см}^{-3}, & x\ge220.
+                \end{cases}
+            \]
+            Глубины переходов задают границы слоёв. Ширина слоя базы до вычета ОПЗ
+            равна $220-100=120$ нм. На рисунке использованы результаты задач 3 и 4.
+
+        \end{minipage}
+    \end{minipage}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    % Все координаты по горизонтали заданы в нм.
+    \begin{tikzpicture}[>=Latex,font=\small,
+        dim/.style={<->,thick}, boundary/.style={dashed,black!65},
+        tag/.style={fill=white,inner sep=2pt}]
+        \edef\ea{\directlua{tex.sprint(data.eb.x1 * 1e7)}}
+        \edef\eb{\directlua{tex.sprint(data.eb.x2 * 1e7)}}
+        \edef\ba{\directlua{tex.sprint(data.bc.x1 * 1e7)}}
+        \edef\bb{\directlua{tex.sprint(data.bc.x2 * 1e7)}}
+        \edef\je{\directlua{tex.sprint(data.xe * 1e7)}}
+        \edef\jc{\directlua{tex.sprint(data.xc * 1e7)}}
+        % Профиль целиком и увеличенный участок у поверхности.
+        \foreach \scaleX/\offset/\right/\last in {0.0125/0/1300/\bb,0.065/-6.75/250/250}{
+            \begin{scope}[x=\scaleX cm,y=0.76cm,yshift=\offset cm]
+                \fill[donor!6] (0,0) rectangle (\je,6);
+                \fill[acceptor!6] (\je,0) rectangle (\jc,6);
+                \fill[donor!6] (\jc,0) rectangle (\right,6);
+                \fill[orange!20] (\ea,0) rectangle (\eb,6);
+                \fill[orange!20] (\ba,0) rectangle (\last,6);
+                \foreach \y/\p in {0.5/15,1.5/16,2.5/17,3.5/18,4.5/19,5.5/20}{
+                    \draw[black!14] (0,\y) -- (\right,\y);
+                    \node[left] at (0,\y) {$10^{\p}$};
+                }
+                \foreach \x in {\ea,\eb,\ba,\last}
+                    \draw[boundary] (\x,0) -- (\x,6);
+                \draw[->,thick] (0,0) -- (0,6.45);
+                \draw[->,thick] (0,0) -- (\right,0) -- ++(5mm,0);
+                \draw[ultra thick,donor] (0,5.5) -- (\je,5.5);
+                \draw[ultra thick,acceptor] (\je,3.5) -- (\jc,3.5);
+                \draw[ultra thick,donor] (\jc,0.5) -- (\right,0.5);
+                \draw[thick] (\je,5.5) -- (\je,3.5) (\jc,3.5) -- (\jc,0.5);
+            \end{scope}
+        }
+        \begin{scope}[x=0.0125cm,y=0.76cm]
+            \node[anchor=west] at (8,6.55) {$|N_D-N_A|$, см$^{-3}$};
+            \node[anchor=east] at (1300,6.55) {Профиль от поверхности эмиттера в глубь коллектора};
+            \foreach \x in {0,100,...,1200}
+                \draw (\x,0) -- (\x,-0.12) node[below] {\footnotesize $\x$};
+            \node[below] at (1300,-0.12) {$x$, нм};
+            \draw[dim] (\ba,4.1) -- (\bb,4.1)
+                node[midway,tag] {$l_\text{БК}=\nm{bc.width}$ нм};
+            \draw[<-] (\eb,2.5) -- (300,2.5)
+                node[right,tag] {$l_\text{ЭБ}=\nm{eb.width}$ нм};
+            \node[donor] at (840,1.8) {Коллектор ($n$)};
+        \end{scope}
+        \begin{scope}[x=0.065cm,y=0.76cm,yshift=-6.75cm]
+            \node[anchor=west] at (2,6.55) {$|N_D-N_A|$, см$^{-3}$};
+            \node[anchor=east] at (250,6.55) {Участок от 0 до 250 нм};
+            \node[donor] at (50,4.6) {Эмиттер ($n^+$)};
+            \node[acceptor] at (176,4.6) {База ($p$)};
+            \node[donor] at (235,4.6) {$n$};
+            \foreach \x in {0,50,100,150,200,250}
+                \draw (\x,0) -- (\x,-0.12) node[below] {$\x$};
+            \draw (220,0) -- (220,-0.12) node[below] {$220$};
+            \node[anchor=east] at (250,1.33) {$x$, нм};
+            \draw[dim] (0,2.1) -- (\ea,2.1) node[midway,tag] {$W_\text{э}=\nm{We}$ нм};
+            \draw[dim] (\eb,2.1) -- (\ba,2.1) node[midway,tag] {$W_\text{б}=\nm{Wb}$ нм};
+            \draw[dim] (\ea,2.1) -- (\eb,2.1) node[midway,tag] {$l_\text{ЭБ}$};
+        \end{scope}
+    \end{tikzpicture}
+    \caption{Профиль легирования при $U=0$. Оранжевым выделены ОПЗ,
+    штриховыми линиями отмечены их границы. По вертикали отложен модуль
+    разности концентраций доноров и акцепторов в логарифмическом масштабе.}
+\end{figure}
+
+\pagebreak
+
+\section{\large\textnormal{Вычислить контактные разности потенциалов эмиттерного и коллекторного переходов транзистора.}}
+
+\begin{figure}[H]
+    \centering\begin{minipage}[t]{0.3\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{|X|}
+            \hline
+            \multicolumn{1}{|C|}{Дано} \\
+            \hline
+            Si, $T=300$ К \\
+            $N_\text{э}=10^{20}$ см$^{-3}$ \\
+            $N_\text{б}=10^{18}$ см$^{-3}$ \\
+            $N_\text{к}=10^{15}$ см$^{-3}$ \\
+            $n_i=1{,}5\cdot10^{10}$ см$^{-3}$ \\
+            \hline
+            \multicolumn{1}{|C|}{Найти} \\
+            \hline
+            $\varphi_\text{ЭБ}$ — ? \\
+            $\varphi_\text{БК}$ — ? \\
+            \hline
+        \end{tabularx}
+
+        \medskip
+        \raggedright
+        Температурный потенциал
+        \[
+            \varphi_T=\frac{kT}{q}.
+        \]
+        Здесь $q$ --- модуль заряда электрона, $k$ --- постоянная Больцмана.
+
+        \medskip
+        Модуль контактной разности потенциалов
+        \[
+            \varphi=\varphi_T\ln\frac{N_D N_A}{n_i^2}.
+        \]
+        $N_D$ и $N_A$ --- концентрации доноров и акцепторов по разные стороны перехода.
+
+    \end{minipage}\hfill\begin{minipage}[t]{0.7\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{C|}
+            \hline
+            Решение \\
+            \hline
+        \end{tabularx}
+
+        \vspace{0.5em}
+        \hspace{0.025\textwidth}
+        \begin{minipage}[t]{0.95\textwidth}
+
+            При $T=300$~К температурный потенциал равен
+            $\varphi_T=kT/q\approx\val{vt}{4}$ В. Для кремния примем
+            $n_i=1{,}5\cdot10^{10}\text{ см}^{-3}$.
+
+            \textbf{Эмиттерный переход.} В паре $n^+$--$p$ концентрация доноров
+            равна $N_\text{э}$, а акцепторов --- $N_\text{б}$. В приближении Больцмана
+            \[
+                \begin{aligned}
+                    \varphi_\text{ЭБ}&=\varphi_T\ln\frac{N_\text{э}N_\text{б}}{n_i^2}\\
+                    &\approx\val{vt}{4}\ln\frac{10^{20}\cdot10^{18}}{(1{,}5\cdot10^{10})^2}
+                      \text{ В}\approx\val{eb.phi}{5}\text{ В}.
+                \end{aligned}
+            \]
+            Для сильнолегированного эмиттера эта модель даёт приближённую
+            оценку. Эффективную концентрацию $N_\text{э}^\ast$ из задачи 5
+            используем только для числа Гуммеля.
+
+            \bigskip
+            \textbf{Коллекторный переход.} У перехода $p$--$n$ акцепторная
+            область та же, а донорная область --- коллектор.
+            \[
+                \begin{aligned}
+                    \varphi_\text{БК}&=\varphi_T\ln\frac{N_\text{б}N_\text{к}}{n_i^2}\\
+                    &\approx\val{vt}{4}\ln\frac{10^{18}\cdot10^{15}}{(1{,}5\cdot10^{10})^2}
+                      \text{ В}\approx\val{bc.phi}{5}\text{ В}.
+                \end{aligned}
+            \]
+            Поскольку эмиттер легирован сильнее коллектора, высота его
+            потенциального барьера в единицах напряжения больше на
+            \[
+                \varphi_\text{ЭБ}-\varphi_\text{БК}
+                   =\varphi_T\ln\frac{N_\text{э}}{N_\text{к}}
+                   \approx\val{eb.phi - data.bc.phi}{5}\text{ В}.
+            \]
+            \textbf{Ответ.} $\varphi_\text{ЭБ}\approx\val{eb.phi}{5}$ В,
+            $\varphi_\text{БК}\approx\val{bc.phi}{5}$ В.
+
+        \end{minipage}
+    \end{minipage}
+\end{figure}
+
+\pagebreak
+
+\section{\large\textnormal{При $U=0$ рассчитать полные ширины ОПЗ обоих переходов и их части в эмиттере, базе и коллекторе. Нанести границы ОПЗ на профиль легирования.}}
+
+\begin{figure}[H]
+    \centering\begin{minipage}[t]{0.3\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{|X|}
+            \hline
+            \multicolumn{1}{|C|}{Дано} \\
+            \hline
+            $U_\text{ЭБ}=U_\text{БК}=0$ В \\
+            $\varphi_\text{ЭБ}\approx\val{eb.phi}{5}$ В \\
+            $\varphi_\text{БК}\approx\val{bc.phi}{5}$ В \\
+            $N_\text{э}=10^{20}$ см$^{-3}$ \\
+            $N_\text{б}=10^{18}$ см$^{-3}$ \\
+            $N_\text{к}=10^{15}$ см$^{-3}$ \\
+            $\varepsilon_\text{Si}=11{,}9$ \\
+            $\varepsilon_0\approx8{,}86\cdot10^{-14}$ Ф/см \\
+            \hline
+            \multicolumn{1}{|C|}{Найти} \\
+            \hline
+            $l_\text{ЭБ},\,l_\text{БК}$ — ? \\
+            $l_\text{э},\,l_\text{бэ},\,l_\text{бк},\,l_\text{к}$ — ? \\
+            Координаты границ ОПЗ \\
+            \hline
+        \end{tabularx}
+
+        \medskip
+        \raggedright
+        Пусть $N_1$ и $N_2$ --- концентрации слева и справа от перехода,
+        $\varepsilon=\varepsilon_0\varepsilon_\text{Si}$. В модели полного обеднения
+        \[
+            l^2=\frac{2\varepsilon\varphi}{q}
+                 \left(\frac1{N_1}+\frac1{N_2}\right).
+        \]
+        Условия баланса зарядов и суммарной ширины
+        \[
+            N_1 l_1=N_2 l_2,\quad l_1+l_2=l
+        \]
+        дают
+        \[
+            l_1=l\frac{N_2}{N_1+N_2},
+        \]
+        \[
+            l_2=l\frac{N_1}{N_1+N_2}.
+        \]
+
+    \end{minipage}\hfill\begin{minipage}[t]{0.7\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{C|}
+            \hline
+            Решение \\
+            \hline
+        \end{tabularx}
+
+        \vspace{0.5em}
+        \hspace{0.025\textwidth}
+        \begin{minipage}[t]{0.95\textwidth}
+
+            Подставим $\varepsilon=\sci{eps}{5}$ Ф/см и
+            $q\approx1{,}6\cdot10^{-19}$ Кл. При концентрациях в см$^{-3}$
+            получим длины в сантиметрах. Для перевода в нм умножим их на $10^7$.
+
+            \medskip
+            \textbf{Переход эмиттер--база.} При нулевом смещении
+            \[
+                \begin{aligned}
+                l_\text{ЭБ}&=\sqrt{\frac{2\varepsilon\varphi_\text{ЭБ}}{q}
+                                 \left(\frac{1}{N_\text{э}}+\frac{1}{N_\text{б}}\right)}\\
+                &\approx\sqrt{\frac{2\cdot\val{eb.phi}{5}\cdot\sci{eps}{5}}{1{,}6\cdot10^{-19}}
+                     (10^{-20}+10^{-18})}\text{ см}\\
+                &\approx\nm{eb.width}\text{ нм}.
+                \end{aligned}
+            \]
+            При $N_\text{э}/N_\text{б}=100$ на эмиттер и базу приходятся
+            \[
+                l_\text{э}=\frac{l_\text{ЭБ}}{101}\approx\nm{eb.l}\text{ нм},\quad
+                l_\text{бэ}=\frac{100l_\text{ЭБ}}{101}\approx\nm{eb.r}\text{ нм}.
+            \]
+            \textbf{Переход база--коллектор.} Аналогично
+            \[
+                \begin{aligned}
+                l_\text{БК}&=\sqrt{\frac{2\varepsilon\varphi_\text{БК}}{q}
+                                 \left(\frac{1}{N_\text{б}}+\frac{1}{N_\text{к}}\right)}\\
+                &\approx\sqrt{\frac{2\cdot\val{bc.phi}{5}\cdot\sci{eps}{5}}{1{,}6\cdot10^{-19}}
+                     (10^{-18}+10^{-15})}\text{ см}\\
+                &\approx\nm{bc.width}\text{ нм}.
+                \end{aligned}
+            \]
+            Так как $N_\text{б}/N_\text{к}=1000$, почти вся ОПЗ лежит в коллекторе
+            \[
+                l_\text{бк}=\frac{l_\text{БК}}{1001}\approx\nm{bc.l}\text{ нм},\quad
+                l_\text{к}=\frac{1000l_\text{БК}}{1001}\approx\nm{bc.r}\text{ нм}.
+            \]
+            Левая граница каждой ОПЗ имеет координату $X_j-l_1$,
+            правая --- $X_j+l_2$.
+
+            \medskip
+            \textbf{Ответ.} Границы и ширины ОПЗ показаны на рисунке 1.
+
+            \medskip
+            \begin{tabularx}{\linewidth}{|c|C|C|C|}
+                \hline
+                ОПЗ & Начало, нм & Конец, нм & Ширина, нм \\
+                \hline
+                ЭБ & $\nm{eb.x1}$ & $\nm{eb.x2}$ & $\nm{eb.width}$ \\
+                БК & $\nm{bc.x1}$ & $\nm{bc.x2}$ & $\nm{bc.width}$ \\
+                \hline
+            \end{tabularx}
+
+        \end{minipage}
+    \end{minipage}
+\end{figure}
+
+\pagebreak
+
+\section{\large\textnormal{Определить ширины нейтральных областей эмиттера $W_\text{э}$ и базы $W_\text{б}$, отметить их на профиле. Рассчитать диффузионную длину электронов в $p$-базе.}}
+
+\begin{figure}[H]
+    \centering\begin{minipage}[t]{0.3\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{|X|}
+            \hline
+            \multicolumn{1}{|C|}{Дано} \\
+            \hline
+            $X_{j\text{э}}=100$ нм \\
+            $X_{j\text{к}}=220$ нм \\
+            $l_\text{э}\approx\nm{eb.l}$ нм \\
+            $l_\text{бэ}\approx\nm{eb.r}$ нм \\
+            $l_\text{бк}\approx\nm{bc.l}$ нм \\
+            $N_\text{б}=10^{18}$ см$^{-3}$ \\
+            $\tau_\text{б}=100$ нс \\
+            $T=300$ К \\
+            \hline
+            \multicolumn{1}{|C|}{Найти} \\
+            \hline
+            $W_\text{э},\,W_\text{б}$ — ? \\
+            $L_n$ — ? \\
+            \hline
+        \end{tabularx}
+
+        \medskip
+        \raggedright
+        Нейтральная область эмиттера начинается у поверхности и заканчивается на левой границе ОПЗ эмиттерного перехода.
+
+        \medskip
+        Нейтральная база лежит между двумя ОПЗ. Из её полной толщины нужно вычесть обеднённые участки с обеих сторон.
+
+        \medskip
+        Для электронов в базе
+        \[
+            D_n=\varphi_T\mu_n,\qquad
+            L_n=\sqrt{D_n\tau_\text{б}}.
+        \]
+
+    \end{minipage}\hfill\begin{minipage}[t]{0.7\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{C|}
+            \hline
+            Решение \\
+            \hline
+        \end{tabularx}
+
+        \vspace{0.5em}
+        \hspace{0.025\textwidth}
+        \begin{minipage}[t]{0.95\textwidth}
+
+            \textbf{Эмиттер.} Из глубины первого перехода вычтем часть ОПЗ,
+            лежащую в эмиттере
+            \[
+                W_\text{э}=X_{j\text{э}}-l_\text{э}
+                   \approx(100-\nm{eb.l})\text{ нм}=\nm{We}\text{ нм}.
+            \]
+            \textbf{База.} Её нейтральный участок начинается в точке
+            $X_{j\text{э}}+l_\text{бэ}$ и заканчивается в точке $X_{j\text{к}}-l_\text{бк}$.
+            \[
+                \begin{aligned}
+                W_\text{б} &= (X_{j\text{к}}-X_{j\text{э}})-l_\text{бэ}-l_\text{бк}\\
+                   &\approx(220-100-\val{eb.r * 1e7}{4}-\val{bc.l * 1e7}{4})\text{ нм}
+                      \approx\nm{Wb}\text{ нм}.
+                \end{aligned}
+            \]
+            Оба отрезка отмечены на рисунке 1. Положительное значение $W_\text{б}$
+            показывает, что при $U=0$ области пространственного заряда не смыкаются.
+
+            \bigskip
+            \textbf{Диффузионная длина.} При $N_\text{б}=10^{18}\text{ см}^{-3}$ подвижность электронов зависит
+            от логарифма концентрации примеси
+            \[
+                \mu_n=1300\left(1-0{,}115\ln\frac{10^{18}}{3\cdot10^{15}}\right)
+                     \approx\val{mu_n}{2}\,\mobunit.
+            \]
+            Найдём коэффициент диффузии и учтём, что $\tau_\text{б}=10^{-7}$~с.
+            \[
+                \begin{aligned}
+                    D_n&\approx\val{vt}{4}\cdot\val{mu_n}{2}\,\diffunit
+                         \approx\val{Dn}{3}\,\diffunit,\\[4pt]
+                    L_n&=\sqrt{D_n\tau_\text{б}}\approx\sqrt{\val{Dn}{3}\cdot10^{-7}}\text{ см}
+                        \approx\um{Ln}\text{ мкм}.
+                \end{aligned}
+            \]
+            \textbf{Ответ.} $W_\text{э}\approx\nm{We}$ нм,
+            $W_\text{б}\approx\nm{Wb}$ нм, $L_n\approx\um{Ln}$ мкм.
+
+        \end{minipage}
+    \end{minipage}
+\end{figure}
+
+\pagebreak
+
+\section{\large\textnormal{В приближении тонких областей вычислить числа Гуммеля в эмиттере и базе. Для эмиттера принять $N_\text{э}^\ast=4\cdot10^{18}$ см$^{-3}$ и $\mu_p=50$ см$^2$/(В$\cdot$с).}}
+
+\begin{figure}[H]
+    \centering\begin{minipage}[t]{0.3\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{|X|}
+            \hline
+            \multicolumn{1}{|C|}{Дано} \\
+            \hline
+            $N_\text{э}^\ast=4\cdot10^{18}$ см$^{-3}$ \\
+            $N_\text{б}=10^{18}$ см$^{-3}$ \\
+            $W_\text{э}\approx\nm{We}$ нм \\
+            $W_\text{б}\approx\nm{Wb}$ нм \\
+            $\mu_p=50\,\mobunit$ \\
+            $D_n\approx\val{Dn}{3}\,\diffunit$ \\
+            $\tau_\text{э}=10$ нс \\
+            $\tau_\text{б}=100$ нс \\
+            $L_n\approx\um{Ln}$ мкм \\
+            \hline
+            \multicolumn{1}{|C|}{Найти} \\
+            \hline
+            $G_\text{э}^\ast$ — ? \\
+            $G_\text{б}$ — ? \\
+            \hline
+        \end{tabularx}
+
+        \medskip
+        \raggedright
+        Для тонкой однородной области
+        \[
+            G=\frac{N W}{D}.
+        \]
+        Здесь $W$ --- ширина нейтральной части слоя, а $D$ --- коэффициент диффузии неосновных носителей.
+
+        \medskip
+        В $n^+$-эмиттере это дырки, в $p$-базе --- электроны. Для дырок
+        \[
+            D_p=\mu_p\varphi_T,\quad
+            L_p=\sqrt{D_p\tau_\text{э}}.
+        \]
+
+    \end{minipage}\hfill\begin{minipage}[t]{0.7\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{C|}
+            \hline
+            Решение \\
+            \hline
+        \end{tabularx}
+
+        \vspace{0.5em}
+        \hspace{0.025\textwidth}
+        \begin{minipage}[t]{0.95\textwidth}
+
+            Найдём коэффициент диффузии дырок в эмиттере при заданной
+            подвижности $\mu_p$ и их диффузионную длину
+            \[
+                \begin{aligned}
+                D_p&\approx50\cdot\val{vt}{4}\,\diffunit
+                      \approx\val{Dp}{4}\,\diffunit,\\[3pt]
+                L_p&=\sqrt{D_p\tau_\text{э}}\approx\sqrt{\val{Dp}{4}\cdot10^{-8}}\text{ см}
+                      \approx\um{Lp}\text{ мкм}.
+                \end{aligned}
+            \]
+            Сравним нейтральные ширины с диффузионными длинами
+            \[
+                \frac{W_\text{э}}{L_p}\approx\val{We / data.Lp}{4},\qquad
+                \frac{W_\text{б}}{L_n}\approx\val{Wb / data.Ln}{4}.
+            \]
+            Обе величины много меньше единицы. Приближение тонких областей
+            применимо и к эмиттеру, и к базе.
+
+            \bigskip
+            \textbf{Эмиттер.} Подставим эффективную концентрацию из условия.
+            Ширину переведём в сантиметры с учётом $1$~нм $=10^{-7}$~см.
+            \[
+                \begin{aligned}
+                    G_\text{э}^\ast&=\frac{N_\text{э}^\ast W_\text{э}}{D_p}\\
+                    &\approx\frac{4\cdot10^{18}\cdot\nm{We}\cdot10^{-7}}{\val{Dp}{4}}\,\gunit
+                     \approx\sci{Ge}{4}\,\gunit.
+                \end{aligned}
+            \]
+            \textbf{База.} Для электронов используем $D_n$ из задачи 4.
+            \[
+                \begin{aligned}
+                    G_\text{б}&=\frac{N_\text{б}W_\text{б}}{D_n}\\
+                    &\approx\frac{10^{18}\cdot\nm{Wb}\cdot10^{-7}}{\val{Dn}{3}}\,\gunit
+                     \approx\sci{Gb}{4}\,\gunit.
+                \end{aligned}
+            \]
+            \textbf{Ответ.} $G_\text{э}^\ast\approx\sci{Ge}{4}\,\gunit$,
+            \quad $G_\text{б}\approx\sci{Gb}{4}\,\gunit$.
+
+        \end{minipage}
+    \end{minipage}
+\end{figure}
+
+\pagebreak
+
+\section{\large\textnormal{Рассчитать нормальный коэффициент передачи эмиттерного тока $\alpha_N$ и коэффициент усиления базового тока $\beta_N$.}}
+
+\begin{figure}[H]
+    \centering\begin{minipage}[t]{0.3\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{|X|}
+            \hline
+            \multicolumn{1}{|C|}{Дано} \\
+            \hline
+            $G_\text{э}^\ast\approx\sci{Ge}{4}\,\gunit$ \\
+            $G_\text{б}\approx\sci{Gb}{4}\,\gunit$ \\
+            $W_\text{б}\approx\nm{Wb}$ нм \\
+            $L_n\approx\um{Ln}$ мкм \\
+            \hline
+            \multicolumn{1}{|C|}{Найти} \\
+            \hline
+            $\alpha_N$ — ? \\
+            $\beta_N$ — ? \\
+            \hline
+        \end{tabularx}
+
+        \medskip
+        \raggedright
+        В нормальном активном режиме эмиттерный переход смещён прямо, коллекторный --- обратно.
+
+        \medskip
+        Для модулей токов
+        \[
+            I_\text{э}=I_\text{к}+I_\text{б}.
+        \]
+        Коэффициент передачи тока эмиттера
+        \[
+            \alpha_N=\frac{I_\text{к}}{I_\text{э}}=\gamma\alpha_T,
+        \]
+        где $\gamma$ --- эффективность инжекции, $\alpha_T$ --- коэффициент переноса электронов через базу.
+
+        \medskip
+        Коэффициент усиления по току
+        \[
+            \beta_N=\frac{I_\text{к}}{I_\text{б}}.
+        \]
+
+    \end{minipage}\hfill\begin{minipage}[t]{0.7\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{C|}
+            \hline
+            Решение \\
+            \hline
+        \end{tabularx}
+
+        \vspace{0.5em}
+        \hspace{0.025\textwidth}
+        \begin{minipage}[t]{0.95\textwidth}
+
+            Используем рассчитанные при $U=0$ ширины для оценки усиления
+            при слабой инжекции. Током утечки и рекомбинацией в ОПЗ пренебрегаем.
+            В промежуточных вычислениях сохраняем полную точность.
+
+            \medskip
+            \textbf{Эффективность инжекции.} Электронный ток из эмиттера в базу
+            пропорционален $1/G_\text{б}$, а встречный дырочный ток ---
+            $1/G_\text{э}^\ast$. Доля электронного тока в полном токе эмиттера
+            \[
+                \begin{aligned}
+                \gamma &=\frac{I_{n\text{э}}}{I_{n\text{э}}+I_{p\text{э}}}
+                       =\frac{1}{1+G_\text{б}/G_\text{э}^\ast}\\
+                   &\approx\left(1+\frac{\sci{Gb}{4}}{\sci{Ge}{4}}\right)^{-1}
+                       \approx\val{gamma}{7}.
+                \end{aligned}
+            \]
+            \textbf{Перенос через базу.} При равномерном легировании и отсутствии
+            поля в нейтральной базе
+            \[
+                \alpha_T=\frac{1}{\cosh(W_\text{б}/L_n)}
+                   \approx 1-\frac{W_\text{б}^2}{2L_n^2}
+                   \approx\val{transport}{7}.
+            \]
+            Из-за малой толщины базы до коллектора доходит почти каждый
+            инжектированный электрон. С учётом обеих составляющих
+            \[
+                \alpha_N=\gamma\alpha_T
+                   \approx\val{gamma}{7}\cdot\val{transport}{7}
+                   \approx\val{alpha}{7}.
+            \]
+            \textbf{Усиление по току.} Выразим ток базы через ток эмиттера
+            \[
+                I_\text{б}=I_\text{э}-I_\text{к}=(1-\alpha_N)I_\text{э}.
+            \]
+            Отсюда
+            \[
+                \beta_N=\frac{\alpha_N}{1-\alpha_N}
+                   \approx\frac{\val{alpha}{7}}{1-\val{alpha}{7}}
+                   \approx\val{beta}{2}.
+            \]
+            В первом приближении по $G_\text{б}/G_\text{э}^\ast$ и $(W_\text{б}/L_n)^2$ получим
+            \[
+                \alpha_N\approx\left(1-\frac{G_\text{б}}{G_\text{э}^\ast}\right)
+                \left(1-\frac{W_\text{б}^2}{2L_n^2}\right)
+                \approx\val{alpha_approx}{5},\quad
+                \beta_N\approx\val{beta_approx}{2}.
+            \]
+            При $\alpha_N$, близком к единице, даже небольшое изменение
+            сильно влияет на $1-\alpha_N$. Поэтому для ответа используем
+            полные выражения для $\gamma$ и $\alpha_T$.
+
+            \medskip
+            \textbf{Ответ.} $\alpha_N\approx\val{alpha}{5}$,
+            $\beta_N\approx\val{beta}{2}$.
+
+        \end{minipage}
+    \end{minipage}
+\end{figure}
+
+\end{document}

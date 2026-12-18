@@ -1,0 +1,802 @@
+\documentclass[12pt,a4paper]{article}
+
+% --- Настройка языка и шрифтов для LuaLaTeX ---
+\usepackage{fontspec}
+\defaultfontfeatures{Ligatures=TeX,Scale=MatchLowercase}
+
+\setmainfont{Alice-Regular}[
+    Path=font/,
+    Extension=.ttf,
+    BoldFont = Alice-Regular,
+    ItalicFont = Alice-Regular,
+    BoldItalicFont = Alice-Regular,
+    BoldFeatures = {FakeBold=1.6},
+    ItalicFeatures = {FakeSlant=0.2},
+    BoldItalicFeatures = {FakeBold=1.6,FakeSlant=0.2}
+]
+
+\newfontfamily\cyrillicfont{Alice-Regular}[
+    Path=font/,
+    Extension=.ttf,
+    BoldFont = Alice-Regular,
+    ItalicFont = Alice-Regular,
+    BoldItalicFont = Alice-Regular,
+    BoldFeatures = {FakeBold=1.6},
+    ItalicFeatures = {FakeSlant=0.2},
+    BoldItalicFeatures = {FakeBold=1.6,FakeSlant=0.2}
+]
+
+\usepackage{polyglossia}
+\setmainlanguage{russian}
+\setsansfont{TeX Gyre Heros}
+\setmonofont{TeX Gyre Cursor}
+
+\usepackage{graphicx}        					% Графика
+\usepackage{amsmath, amsfonts, amssymb, amsthm}	% Математика
+\usepackage{chemfig}
+\usepackage[version=4,arrows=pgf-filled,
+            textfontname=sffamily,
+            mathfontname=mathsf]{mhchem}
+\usepackage[protrusion=false]{microtype}       % Микротипографика
+\usepackage{braket} 						% Braket нотация для квантовой механики
+\usepackage{unicode-math} 					% Современный пакет для математики в LuaLaTeX
+\usepackage{longtable}       				% Таблицы с разрывом страниц
+\usepackage{tikz}           				% Рисование
+\usepackage[europeanresistors]{circuitikz}	% Рисование электрических схем в европейском стиле
+\usepackage{listings}						% Для отображения кода
+\usepackage{tabularx}       				% Для таблиц во всю ширину
+\usepackage{array}		  					% Для расширенных возможностей таблиц
+\usepackage{float}          				% Для точного позиционирования фигур
+\usepackage{pgfplots}                          % Для построения графиков
+\usepackage{caption}                           % Для настройки подписей к рисункам и таблицам
+\usepackage{xfp}                               % Для вычислений в LaTeX
+\usepackage{luacode}                           % Для выполнения Lua-кода в документе    
+\pgfplotsset{compat=1.18}
+\usepackage[paper=a4paper,
+            top=20mm,
+            bottom=20mm,
+            left=10mm,
+            right=10mm,
+            footskip=0.4in 
+]{geometry}
+
+\usetikzlibrary{arrows.meta}
+
+% --- Колонтитулы ---
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+
+% --- Теоремы и окружения ---
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\renewcommand\lstlistingname{Исходный код}
+
+\lstdefinestyle{main}{
+	backgroundcolor=\color{gray!8},   
+	commentstyle=\color{green!50!black},
+	keywordstyle=\color{blue!80!black},
+	numberstyle=\small\color{darkgray},
+	stringstyle=\rmfamily\color{orange!90!black},
+	basicstyle=\ttfamily\small,
+	breakatwhitespace=false,         
+	breaklines=true,                   
+	keepspaces=true,                 
+	numbers=left,                    
+	numbersep=8pt,                  
+	showspaces=false,                
+	showstringspaces=false,
+	showtabs=false,                  
+	tabsize=4
+}	
+
+\lstset{style=main}
+
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\renewcommand{\arraystretch}{1.25}
+
+\begin{luacode*}
+    data = require("data")
+
+    -- Десятичная запятая и округление только на этапе вывода.
+    function print_value(x, places, scientific)
+        local fmt = "%." .. places .. (scientific and "e" or "f")
+        local value = string.format(fmt, x)
+        local mantissa, exponent = value:match("^(.-)e([+-]%d+)$")
+        tex.sprint(((mantissa or value):gsub("%.", "{,}")))
+        if exponent then
+            tex.sprint("\\cdot 10^{" .. tonumber(exponent) .. "}")
+        end
+    end
+\end{luacode*}
+\newcommand{\val}[2]{\directlua{print_value(data.#1, #2, false)}}
+\newcommand{\sci}[2]{\directlua{print_value(data.#1, #2, true)}}
+\newcommand{\mobunit}{\frac{\text{см}^2}{\text{В}\cdot\text{с}}}
+\newcommand{\uth}{U_{\text{пор}0}}
+\newcommand{\ugs}{U_\text{зи}}
+\newcommand{\uds}{U_\text{си}}
+\newcommand{\idrain}{I_\text{с}}
+\newcommand{\cmcap}{\frac{\text{Ф}}{\text{см}^2}}
+\newcommand{\cmcharge}{\frac{\text{Кл}}{\text{см}^2}}
+\definecolor{donor}{HTML}{205884}
+\definecolor{acceptor}{HTML}{A33C2A}
+\fancyhead[L]{\small Твердотельная электроника}
+\fancyhead[R]{\small Семинар 7 \quad Вариант 1}
+\fancyfoot[C]{\small\thepage}
+\setlength{\headheight}{15pt}
+
+\begin{document}
+
+\section{\large\textnormal{Нарисовать поперечное сечение МДП-транзистора по данным варианта 1. Обозначить электроды, типы легирования и размеры структуры.}}
+
+\begin{figure}[H]
+    \centering\begin{minipage}[t]{0.3\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{|X|}
+            \hline
+            \multicolumn{1}{|C|}{Дано} \\
+            \hline
+            Затвор Li, $\Phi_\text{м}=3$ эВ \\
+            Исток и сток $p^+$ \\
+            Подложка $n$-Si \\
+            $N_D=10^{13}$ см$^{-3}$ \\
+            $d=100$ нм, $\varepsilon_d=4$ \\
+            $N_{ss}=10^{10}$ см$^{-2}$ \\
+            $L/W=5/20$ \\
+            $X_j=1$ мкм \\
+            \hline
+            \multicolumn{1}{|C|}{Найти} \\
+            \hline
+            Структура прибора \\
+            \hline
+        \end{tabularx}
+
+        \medskip
+        \raggedright
+        Обозначения выводов\par
+        И --- исток, С --- сток,\par
+        З --- затвор, П --- подложка.
+
+    \end{minipage}\hfill\begin{minipage}[t]{0.7\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{C|}
+            \hline
+            Решение \\
+            \hline
+        \end{tabularx}
+
+        \vspace{0.5em}
+        \hspace{0.025\textwidth}
+        \begin{minipage}[t]{0.95\textwidth}
+
+            В кремнии $n$-типа сформированы две сильнолегированные области
+            $p^+$ глубиной $X_j$. Между их внутренними границами находится
+            поверхность подложки, на которой при открывании транзистора
+            возникает проводящий канал.
+
+            \medskip
+            Литиевый затвор отделён от кремния слоем диэлектрика толщиной
+            $d=100$ нм $=0{,}1$ мкм. Относительная диэлектрическая
+            проницаемость слоя равна $4$. Контакт к подложке расположен
+            на обратной стороне кристалла.
+
+            \medskip
+            Длина канала $L$ измеряется от истока к стоку, а ширина $W$ ---
+            перпендикулярно плоскости рисунка. По условию
+            \[
+                \frac{W}{L}=\frac{20}{5}=\val{W_L}{0}.
+            \]
+            \textbf{Ответ.} Поперечное сечение показано на рисунке 1.
+
+        \end{minipage}
+    \end{minipage}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[x=1cm,y=1cm,>=Latex,contact/.style={fill=black!60,draw=black!85}]
+        \filldraw[fill=donor!9,draw=donor,thick] (0,0) rectangle (15,4.7);
+        \filldraw[fill=acceptor!18,draw=acceptor,thick]
+            (0,4.7) -- (4.4,4.7) -- (4.4,3.55)
+            arc[start angle=0,end angle=-90,radius=0.45] -- (0,3.1) -- cycle;
+        \filldraw[fill=acceptor!18,draw=acceptor,thick]
+            (15,4.7) -- (10.6,4.7) -- (10.6,3.55)
+            arc[start angle=180,end angle=270,radius=0.45] -- (15,3.1) -- cycle;
+        \draw[fill=orange!20] (4.15,4.7) rectangle (10.85,5.25);
+        \draw[contact] (4.15,5.25) rectangle (10.85,5.7);
+        \draw[contact] (0.55,4.7) rectangle (2.65,4.92);
+        \draw[contact] (12.35,4.7) rectangle (14.45,4.92);
+        \draw[contact] (0,-0.18) rectangle (15,0);
+        \draw[thick] (1.6,4.92) -- (1.6,6.45) node[above] {И};
+        \draw[thick] (7.5,5.7) -- (7.5,6.45) node[above] {З};
+        \draw[thick] (13.4,4.92) -- (13.4,6.45) node[above] {С};
+        \draw[thick] (7.5,-0.18) -- (7.5,-0.88) node[below] {П};
+        \node[white] at (7.5,5.47) {Li};
+        \node at (7.5,4.98) {\small Диэлектрик, $\varepsilon_d=4$};
+        \node[acceptor] at (2.2,3.92) {Исток $p^+$};
+        \node[acceptor] at (12.8,3.92) {Сток $p^+$};
+        \node[donor,align=center] at (7.5,1.45)
+            {\large Подложка $n$-Si\\[3pt] $N_D=10^{13}$ см$^{-3}$};
+        \draw[<->,thick] (4.4,4.1) -- (10.6,4.1) node[midway,fill=donor!9] {$L$};
+        \draw (10.85,5.25) -- (11.4,5.25) (10.85,4.7) -- (11.4,4.7);
+        \draw[<->] (11.22,4.7) -- (11.22,5.25) node[midway,right] {\small $d$};
+        \draw[densely dashed] (0,3.1) -- (-0.8,3.1) (0,4.7) -- (-0.8,4.7);
+        \draw[<->] (-0.55,3.1) -- (-0.55,4.7) node[midway,left] {$X_j$};
+    \end{tikzpicture}
+    \caption{Структура транзистора без приложенного напряжения. Толщина диэлектрика
+    увеличена для наглядности.}
+\end{figure}
+
+\pagebreak
+
+\section{\large\textnormal{Определить тип МДП-транзистора по проводимости истока, стока и подложки.}}
+
+\begin{figure}[H]
+    \centering\begin{minipage}[t]{0.3\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{|X|}
+            \hline
+            \multicolumn{1}{|C|}{Дано} \\
+            \hline
+            Исток $p^+$ \\
+            Сток $p^+$ \\
+            Подложка $n$-типа \\
+            $N_D=10^{13}$ см$^{-3}$ \\
+            \hline
+            \multicolumn{1}{|C|}{Найти} \\
+            \hline
+            Тип канала \\
+            Носители тока в канале \\
+            \hline
+        \end{tabularx}
+
+        \medskip
+        \raggedright
+        Тип канала определяют по носителям, которые поступают из истока и движутся к стоку.
+
+        \medskip
+        Напряжения отсчитываем от истока
+        \[
+            \ugs=V_\text{з}-V_\text{и},
+        \]
+        \[
+            \uds=V_\text{с}-V_\text{и}.
+        \]
+
+    \end{minipage}\hfill\begin{minipage}[t]{0.7\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{C|}
+            \hline
+            Решение \\
+            \hline
+        \end{tabularx}
+
+        \vspace{0.5em}
+        \hspace{0.025\textwidth}
+        \begin{minipage}[t]{0.95\textwidth}
+
+            В областях $p^+$ основными носителями служат дырки.
+            Чтобы ток шёл от истока к стоку вдоль поверхности, между этими
+            областями должен появиться слой с дырочной проводимостью.
+
+            \bigskip
+            \textbf{Как образуется канал.} В объёме подложки $n$-типа преобладают
+            электроны. При уменьшении напряжения на затворе относительно
+            напряжения плоских зон электроны уходят от поверхности кремния.
+            В обеднённом слое остаются положительно заряженные ионы доноров.
+
+            \medskip
+            При дальнейшем снижении потенциала затвора концентрация дырок у
+            поверхности растёт. В режиме сильной инверсии образуется проводящий
+            слой $p$-типа, соединяющий исток со стоком.
+
+            \bigskip
+            \begin{tabularx}{\linewidth}{|X|C|C|}
+                \hline
+                Область & Тип проводимости & Основные носители \\
+                \hline
+                Исток и сток & $p^+$ & Дырки \\
+                Объём подложки & $n$ & Электроны \\
+                Открытый канал & $p$ & Дырки \\
+                \hline
+            \end{tabularx}
+
+            \bigskip
+            \textbf{Направление тока.} При $\uds<0$ потенциал стока ниже
+            потенциала истока. В открытом канале дырки движутся от истока к стоку.
+            Положительным будем считать ток, входящий в прибор через вывод стока.
+            При таком выборе знака $\idrain<0$.
+
+            \bigskip
+            \textbf{Ответ.} Транзистор $p$-канальный. Ток в канале переносят дырки.
+            При $\ugs=0$ затвор из Li создаёт у поверхности $n$-Si
+            обогащение электронами, так как $0>U_\text{пз}$ (см. задачу 3).
+
+        \end{minipage}
+    \end{minipage}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[x=1cm,y=1cm,>=Latex,font=\small]
+        \fill[black!6] (0,-2.85) rectangle (3.4,2.48);
+        \fill[orange!12] (3.4,-2.85) rectangle (6.6,2.48);
+        \fill[donor!5] (6.6,-2.85) rectangle (16.4,2.48);
+        \draw[black!45] (3.4,-2.85) -- (3.4,2.48) (6.6,-2.85) -- (6.6,2.48);
+        \draw[->] (-0.35,-2.85) -- (-0.35,2.73) node[above] {$E$};
+        \node at (1.7,2.78) {Затвор Li};
+        \node at (5,2.78) {Диэлектрик};
+        \node at (11.5,2.78) {Кремний $n$-типа};
+        \draw[thick,black!65] (3.4,1.05) -- (6.6,2.27) (3.4,-2.6) -- (6.6,-1.38);
+        \draw[dashed,thick] (0,0) -- (15.25,0) node[right] {$E_F$};
+        \node at (1.7,0.42) {Общий $E_F$};
+        \foreach \h/\col/\name in {0.94/donor/E_C,-1.75/acceptor/E_V,-0.4/black!60/E_i}{
+            \draw[thick,\col] (6.6,{\h-0.60}) .. controls (7.5,{\h-0.12}) and (8.5,\h) ..
+               (11,\h) -- (15.25,\h) node[right] {$\name$};
+        }
+        \node[donor] at (9.1,1.9) {Обогащение электронами};
+        \draw[donor,->] (8,1.63) -- (6.95,0.68);
+        \node at (13.55,1.9) {Объём};
+    \end{tikzpicture}
+    \caption{Зонная диаграмма при нулевых внешних напряжениях.
+    Уровень Ферми един для всей структуры. Изгиб зон у поверхности и барьеры
+    диэлектрика показаны схематично.}
+\end{figure}
+
+\pagebreak
+
+\section{\large\textnormal{Построить зонную диаграмму МДП-структуры и вычислить пороговое напряжение $\uth$ при $U_\text{пи}=0$.}}
+
+\begin{figure}[H]
+    \centering\begin{minipage}[t]{0.3\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{|X|}
+            \hline
+            \multicolumn{1}{|C|}{Дано} \\
+            \hline
+            $\Phi_\text{м}=3$ эВ, $\chi=4{,}15$ эВ \\
+            $E_g=1{,}12$ эВ \\
+            $N_D=10^{13}$ см$^{-3}$ \\
+            $n_i=1{,}5\cdot10^{10}$ см$^{-3}$ \\
+            $\varphi_T=25{,}8$ мВ \\
+            $\varepsilon_0=8{,}85\cdot10^{-14}$ Ф/см \\
+            $\varepsilon_\text{Si}=12$, $\varepsilon_d=4$ \\
+            $d=10^{-5}$ см \\
+            $N_{ss}=10^{10}$ см$^{-2}$ \\
+            $q=1{,}6\cdot10^{-19}$ Кл \\
+            $U_\text{пи}=0$ В \\
+            \hline
+            \multicolumn{1}{|C|}{Найти} \\
+            \hline
+            $\uth$ — ? \\
+            Зонная диаграмма \\
+            \hline
+        \end{tabularx}
+
+        \medskip
+        \raggedright
+        Для $n$-Si зададим $\varphi_F>0$. На пороге сильной инверсии поверхностный потенциал равен
+        $\psi_s=-2\varphi_F$.
+
+        \medskip
+        Считаем поверхностный заряд положительным,
+        $Q_{ss}=+qN_{ss}$.
+
+    \end{minipage}\hfill\begin{minipage}[t]{0.7\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{C|}
+            \hline
+            Решение \\
+            \hline
+        \end{tabularx}
+
+        \vspace{0.5em}
+        \hspace{0.025\textwidth}
+        \begin{minipage}[t]{0.95\textwidth}
+
+            Определим удельную ёмкость диэлектрика и потенциал Ферми
+            \[
+                C_d=\frac{\varepsilon_0\varepsilon_d}{d}=\sci{Cd}{2}\,\cmcap,\qquad
+                \varphi_F=\varphi_T\ln\frac{N_D}{n_i}\approx\val{F}{5}\text{ В}.
+            \]
+            Собственный уровень $E_i$ примем посередине запрещённой зоны.
+            Работа выхода кремния и напряжение плоских зон равны
+            \[
+                \begin{aligned}
+                    \Phi_\text{п}&=\chi+E_g/2-q\varphi_F
+                        \approx(4{,}15+0{,}56-\val{F}{5})\text{ эВ},\\
+                    U_\text{пз}&=\frac{\Phi_\text{м}-\Phi_\text{п}}{q}-\frac{Q_{ss}}{C_d}\\
+                    &\approx(3-\val{phi_s}{5}-\val{Qss / data.Cd}{5})\text{ В}
+                       \approx\val{flat}{5}\text{ В}.
+                \end{aligned}
+            \]
+            В обеднённом слое остаются ионизованные доноры. На пороге их
+            заряд на единицу площади составляет
+            \[
+                Q_\text{об}=\sqrt{4\varepsilon_0\varepsilon_\text{Si}qN_D\varphi_F}
+                   \approx\sci{Qb}{3}\,\cmcharge.
+            \]
+            Для инверсии $n$-подложки требуется отрицательное смещение
+            \[
+                \begin{aligned}
+                \uth&=U_\text{пз}-2\varphi_F-\frac{Q_\text{об}}{C_d}\\
+                   &\approx(\val{flat}{5}-\val{F * 2}{5}-\val{Qb / data.Cd}{5})\text{ В}.
+                \end{aligned}
+            \]
+            \textbf{Ответ.} $\uth\approx\val{threshold}{4}$ В. У поверхности кремния
+            зоны изгибаются вверх на $2q\varphi_F\approx\val{F * 2}{4}$ эВ.
+
+        \end{minipage}
+    \end{minipage}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    % Энергии отсчитываем от уровня Ферми подложки, в эВ.
+    \begin{tikzpicture}[x=1cm,y=1.09cm,>=Latex,font=\small]
+        \fill[black!6] (0,-1.34) rectangle (3.4,5.1);
+        \fill[orange!12] (3.4,-1.34) rectangle (6.6,5.1);
+        \fill[donor!5] (6.6,-1.34) rectangle (16.6,5.1);
+        \draw[black!45] (3.4,-1.34) -- (3.4,5.1) (6.6,-1.34) -- (6.6,5.1);
+        \draw[->] (-0.35,-1.34) -- (-0.35,5.28) node[above] {$E$};
+        \node at (1.7,5.39) {Затвор Li};
+        \node at (5,5.39) {Диэлектрик};
+        \node at (11.5,5.39) {Кремний $n$-типа};
+        \draw[black!70,densely dashed] (0,4.953) -- (3.4,4.953) -- (6.6,4.878)
+            .. controls (8.2,4.654) and (9.8,4.542) .. (11.4,4.542)
+            -- (15.5,4.542) node[right] {$E_0$};
+        \draw[thick,black!65] (3.4,4.12) -- (6.6,4.045) (3.4,-1.03) -- (6.6,-1.105);
+        \draw[thick] (0,1.953) -- (3.4,1.953) node[midway,below] {$E_{F\text{м}}$};
+        \draw[<->] (1.7,1.953) -- (1.7,4.953) node[midway,right] {$\Phi_\text{м}$};
+        \draw[densely dotted] (3.4,1.953) -- (5.35,1.953) (5.35,0) -- (6.6,0);
+        \draw[<->] (5,0) -- (5,1.953) node[midway,fill=orange!12,rotate=90] {$q|\uth|$};
+        \foreach \h/\col in {0.392/donor,-0.728/acceptor,-0.168/black!60}{
+            \draw[thick,\col] (6.6,{\h+0.336}) .. controls (8.2,{\h+0.112}) and (9.8,\h) ..
+                (11.4,\h) -- (15.5,\h);
+        }
+        \draw[donor] (15.5,0.392) -- (15.76,0.53) node[right,inner sep=1pt] {$E_C$};
+        \draw[dashed,thick] (6.6,0) -- (15.5,0) node[right,inner sep=1pt] {$E_{F\text{п}}$};
+        \draw[black!65] (15.5,-0.168) -- (15.76,-0.43) node[right,inner sep=1pt] {$E_i$};
+        \draw[acceptor] (15.5,-0.728) -- (15.76,-0.89) node[right,inner sep=1pt] {$E_V$};
+        \draw[<->,donor] (12.2,-0.728) -- (12.2,0.392);
+        \node[donor] at (12.7,-0.47) {$E_g$};
+        \draw[<->] (13.35,0.392) -- (13.35,4.542) node[midway,right] {$\chi$};
+        \draw[<->] (14.95,0) -- (14.95,4.542) node[midway,right] {$\Phi_\text{п}$};
+        \draw[donor,dashed] (6.6,0.728) -- (11.4,0.728);
+        \draw[<->,donor] (10.95,0.392) -- (10.95,0.728) node[above] {$2q\varphi_F$};
+        \draw[densely dotted] (11.4,0.392) -- (11.4,3.35);
+        \draw[<->] (6.6,3.05) -- (11.4,3.05)
+            node[midway,above] {$l_\text{пор}=\val{depletion * 1e4}{3}$ мкм};
+        \node at (8.95,2.38) {Обеднённый слой};
+    \end{tikzpicture}
+    \caption{Зонная диаграмма при $\ugs=\uth$, $U_\text{пи}=\uds=0$.
+    $E_0$ обозначает уровень вакуума. Барьеры в диэлектрике показаны условно.}
+\end{figure}
+
+\pagebreak
+
+\section{\large\textnormal{Определить, встроенный или индуцированный канал имеет транзистор. Построить проходную ВАХ $\idrain(\ugs)$ до коррекции порога.}}
+
+\begin{figure}[H]
+    \centering\begin{minipage}[t]{0.3\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{|X|}
+            \hline
+            \multicolumn{1}{|C|}{Дано} \\
+            \hline
+            Канал $p$-типа \\
+            $\uth\approx\val{threshold}{4}$ В \\
+            $U_\text{пи}=0$ В \\
+            $\mu=500\,\mobunit$ \\
+            $W/L=4$ \\
+            $C_d=\sci{Cd}{2}\,\cmcap$ \\
+            \hline
+            \multicolumn{1}{|C|}{Найти} \\
+            \hline
+            Тип канала \\
+            График $\idrain(\ugs)$ \\
+            \hline
+        \end{tabularx}
+
+        \medskip
+        \raggedright
+        В идеальной модели при $\ugs\ge\uth$ канал закрыт.
+        При $\ugs<\uth$ положительный запас напряжения равен
+        \[
+            V=\uth-\ugs.
+        \]
+        Насыщение наступает при $|\uds|\ge V$.
+
+    \end{minipage}\hfill\begin{minipage}[t]{0.7\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{C|}
+            \hline
+            Решение \\
+            \hline
+        \end{tabularx}
+
+        \vspace{0.5em}
+        \hspace{0.025\textwidth}
+        \begin{minipage}[t]{0.95\textwidth}
+
+            При нулевом смещении затвора $0>\uth$. Проводящего канала между
+            истоком и стоком нет. Чтобы открыть транзистор, напряжение
+            затвор--исток нужно понизить до значения ниже $\val{threshold}{4}$ В.
+
+            \medskip
+            Для графика зафиксируем $\uds=-5$ В. На интервале от $-5$ до
+            $0$ В наибольшее значение $V$ равно $\val{threshold + 5}{3}$ В.
+            Поэтому на всём проводящем участке выполняется условие насыщения.
+            Коэффициент идеальной модели
+            \[
+                K=\mu C_d\frac{W}{L}=500\cdot\sci{Cd}{2}\cdot4\,
+                   \frac{\text{А}}{\text{В}^2}
+                   =\val{K * 1e6}{1}\,\frac{\text{мкА}}{\text{В}^2}.
+            \]
+            С учётом выбранного направления тока
+            \[
+                \idrain(\ugs)=
+                \begin{cases}
+                    -\dfrac{K}{2}(\uth-\ugs)^2, & \ugs<\uth,\\[4pt]
+                    0, & \ugs\ge\uth.
+                \end{cases}
+            \]
+            \textbf{Ответ.} Канал индуцированный, транзистор нормально закрыт.
+            При уменьшении $\ugs$ ниже порога модуль тока растёт.
+
+        \end{minipage}
+    \end{minipage}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+            width=0.89\linewidth,height=8.65cm,
+            xlabel={$\ugs$, В},ylabel={$\idrain$, мкА},
+            xmin=-5.15,xmax=0.15,ymin=-350,ymax=25,
+            xtick={-5,-4,-3,-2,-1,0},ytick={-350,-300,...,0},
+            grid=major,grid style={black!12},axis lines=box,
+            tick label style={font=\small}]
+            \addplot[very thick,donor,no marks] coordinates {\directlua{tex.sprint(data.curve(true))}};
+            \edef\thresholdx{\directlua{tex.sprint(data.threshold)}}
+            \draw[dashed,acceptor] (axis cs:\thresholdx,0) -- (axis cs:\thresholdx,-350);
+            \fill[acceptor] (axis cs:\thresholdx,0) circle (2pt);
+            \node[acceptor,anchor=west,fill=white,inner sep=2pt] at (axis cs:-1.9,-80)
+                {$\uth\approx\val{threshold}{3}$ В};
+            \node[donor] at (axis cs:-4.26,-41) {Насыщение};
+            \node at (axis cs:-0.9,-41) {Отсечка};
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Проходная характеристика исходного транзистора при $\uds=-5$ В.}
+\end{figure}
+
+\pagebreak
+
+\section{\large\textnormal{Скорректировать пороговое напряжение $p$-канального транзистора до $-1$ В. Определить тип и концентрацию примеси, которую нужно добавить в подложку.}}
+
+\begin{figure}[H]
+    \centering\begin{minipage}[t]{0.3\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{|X|}
+            \hline
+            \multicolumn{1}{|C|}{Дано} \\
+            \hline
+            $\uth\approx\val{threshold}{4}$ В \\
+            $U_\text{ц}=-1$ В \\
+            $N_D=10^{13}$ см$^{-3}$ \\
+            $C_d=\sci{Cd}{2}\,\cmcap$ \\
+            $q=1{,}6\cdot10^{-19}$ Кл \\
+            \hline
+            \multicolumn{1}{|C|}{Найти} \\
+            \hline
+            Тип примеси \\
+            Поверхностная доза $D_A$ \\
+            Концентрация $N_{A,\text{доб}}$ \\
+            \hline
+        \end{tabularx}
+
+        \medskip
+        \raggedright
+        В модели тонкого полностью обеднённого слоя у поверхности кремния
+        \[
+            \Delta U=-\frac{\Delta Q}{C_d}.
+        \]
+        $D_A$ --- число добавленных активных акцепторов на единицу площади.
+        Их заряд
+        \[
+            \Delta Q=-qD_A.
+        \]
+        При равномерном распределении по толщине $t$
+        \[
+            D_A=N_{A,\text{доб}}\,t.
+        \]
+
+    \end{minipage}\hfill\begin{minipage}[t]{0.7\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{C|}
+            \hline
+            Решение \\
+            \hline
+        \end{tabularx}
+
+        \vspace{0.5em}
+        \hspace{0.025\textwidth}
+        \begin{minipage}[t]{0.95\textwidth}
+
+            Порог нужно сдвинуть в положительную сторону
+            \[
+                \Delta U=U_\text{ц}-\uth\approx-1\text{ В}-(\val{threshold}{4}\text{ В})
+                   =+\val{shift}{4}\text{ В}.
+            \]
+            \textbf{Выбор примеси.} Для положительного сдвига нужен отрицательный
+            заряд. Введём под затвором тонкий слой акцепторов, например бора.
+            В объёме подложки сохраним исходное донорное легирование.
+
+            \medskip
+            Однородная компенсация всей $n$-подложки не решает задачу.
+            Из формулы порога при $\varphi_F\ge0$ и $Q_\text{об}\ge0$ следует
+            \[
+                \uth=\frac{\Phi_\text{м}-\chi-E_g/2}{q}
+                     -\varphi_F-\frac{Q_{ss}+Q_\text{об}}{C_d}
+                     \le \val{phi_m - data.chi - data.Eg/2 - data.Qss/data.Cd}{4}\text{ В}.
+            \]
+            Даже эта верхняя граница ниже $-1$ В. Поэтому изменяем только
+            приповерхностный слой и пренебрегаем падением напряжения внутри него.
+
+            \medskip
+            \textbf{Доза акцепторов.} Из условия $\Delta U=qD_A/C_d$ получаем
+            \[
+                D_A=\frac{C_d\Delta U}{q}
+                   \approx\frac{\sci{Cd}{2}\cdot\val{shift}{5}}{1{,}6\cdot10^{-19}}
+                            \text{ см}^{-2}
+                   \approx\sci{dose}{3}\text{ см}^{-2}.
+            \]
+            Проверим порог при найденной дозе
+            \[
+                U'_\text{пор}=\uth+\frac{qD_A}{C_d}
+                   \approx(\val{threshold}{4}+\val{shift}{4})\text{ В}=-1\text{ В}.
+            \]
+            \textbf{Толщина слоя.} Найдём ширину области пространственного
+            заряда под затвором на пороге инверсии
+            \[
+                l_\text{пор}=\frac{Q_\text{об}}{qN_D}
+                    =\sqrt{\frac{4\varepsilon_0\varepsilon_\text{Si}\varphi_F}{qN_D}}
+                    \approx\val{depletion * 1e4}{3}\text{ мкм}.
+            \]
+            Выберем $t=\val{depth * 1e7}{0}$ нм $=10^{-6}$ см.
+            Тогда $t/l_\text{пор}\approx\val{depth / data.depletion}{4}\ll 1$.
+            При равномерном распределении примеси в этом слое
+            \[
+                N_{A,\text{доб}}=\frac{D_A}{t}
+                   \approx\frac{\sci{dose}{3}}{10^{-6}}\text{ см}^{-3}
+                   =\sci{Na}{3}\text{ см}^{-3}.
+            \]
+            \textbf{Ответ.} Для сдвига порога до $-1$ В введём под затвором
+            акцепторы с дозой $\sci{dose}{3}$ см$^{-2}$. При толщине слоя
+            $10$ нм их концентрация составит $\sci{Na}{3}$ см$^{-3}$.
+
+        \end{minipage}
+    \end{minipage}
+\end{figure}
+
+\pagebreak
+
+\section{\large\textnormal{В идеальной модели вычислить ток стока после коррекции порога до $-1$ В при $\ugs=-3$ В для двух напряжений сток--исток, $-1$ В и $-5$ В.}}
+
+\begin{figure}[H]
+    \centering\begin{minipage}[t]{0.3\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{|X|}
+            \hline
+            \multicolumn{1}{|C|}{Дано} \\
+            \hline
+            $U'_\text{пор}=-1$ В \\
+            $\ugs=-3$ В \\
+            $U_{\text{си}1}=-1$ В \\
+            $U_{\text{си}2}=-5$ В \\
+            $\mu=500\,\mobunit$ \\
+            $W/L=4$ \\
+            $C_d=\sci{Cd}{2}\,\cmcap$ \\
+            \hline
+            \multicolumn{1}{|C|}{Найти} \\
+            \hline
+            $I_{\text{с}1},\, I_{\text{с}2}$ — ? \\
+            Режимы работы \\
+            \hline
+        \end{tabularx}
+
+        \medskip
+        \raggedright
+        Пусть $u=|\uds|$, а запас напряжения $V=U'_\text{пор}-\ugs>0$.
+
+        \medskip
+        При $0\le u<V$ ток в линейной области равен
+        \[
+            \idrain=-K(Vu-u^2/2).
+        \]
+        При $u\ge V$ ток насыщения
+        \[
+            \idrain=-KV^2/2.
+        \]
+
+    \end{minipage}\hfill\begin{minipage}[t]{0.7\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{C|}
+            \hline
+            Решение \\
+            \hline
+        \end{tabularx}
+
+        \vspace{0.5em}
+        \hspace{0.025\textwidth}
+        \begin{minipage}[t]{0.95\textwidth}
+
+            Используем скорректированный порог и коэффициент $K$ из задачи 4.
+            Граница между линейной областью и насыщением определяется условием
+            \[
+                |\uds|=V=(-1-(-3))\text{ В}=2\text{ В},\qquad
+                K=\val{K * 1e6}{1}\,\frac{\text{мкА}}{\text{В}^2}.
+            \]
+            \textbf{При $\uds=-1$ В} имеем $u=1$ В $<V$. Канал открыт на всей
+            длине. По формуле для линейной области
+            \[
+                I_{\text{с}1}=-\val{K * 1e6}{1}\left(2\cdot1-\frac{1^2}{2}\right)
+                                  \text{ мкА}=\val{I1 * 1e6}{1}\text{ мкА}.
+            \]
+            \textbf{При $\uds=-5$ В} имеем $u=5$ В $>V$. Канал перекрыт
+            у стока. В идеальной модели модуляцией длины канала пренебрегаем,
+            поэтому ток остаётся на уровне насыщения
+            \[
+                I_{\text{с}2}=-\frac{\val{K * 1e6}{1}}{2}\cdot2^2\text{ мкА}
+                              =\val{I5 * 1e6}{1}\text{ мкА}.
+            \]
+            \textbf{Ответ.} $I_{\text{с}1}=\val{I1 * 1e6}{1}$ мкА,
+            $I_{\text{с}2}=\val{I5 * 1e6}{1}$ мкА.
+            Отрицательный знак указывает, что ток выходит через сток.
+
+        \end{minipage}
+    \end{minipage}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+            width=0.89\linewidth,height=8.5cm,
+            xlabel={$\uds$, В},ylabel={$\idrain$, мкА},
+            xmin=-5.25,xmax=0.15,ymin=-170,ymax=10,
+            xtick={-5,-4,-3,-2,-1,0},ytick={-160,-140,...,0},
+            grid=major,grid style={black!12},axis lines=box,
+            tick label style={font=\small}]
+            \addplot[very thick,donor,no marks] coordinates {\directlua{tex.sprint(data.curve(false))}};
+            \draw[dashed] (axis cs:-2,-170) -- (axis cs:-2,10);
+            \node[donor] at (axis cs:-3.6,-22) {Насыщение};
+            \node[donor,align=center] at (axis cs:-1.32,-22) {Линейная\\область};
+            \edef\ia{\directlua{tex.sprint(data.I1 * 1e6)}}
+            \edef\ib{\directlua{tex.sprint(data.I5 * 1e6)}}
+            \fill[acceptor] (axis cs:-5,\ib) circle (2.4pt)
+                node[above right] {$-5$ В, $\val{I5 * 1e6}{1}$ мкА};
+            \fill[acceptor] (axis cs:-1,\ia) circle (2.4pt)
+                node[below right,align=left,font=\small] {$-1$ В\\$\val{I1 * 1e6}{1}$ мкА};
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Выходная характеристика при $\ugs=-3$ В после коррекции порога.
+    Штриховая линия отмечает границу насыщения.}
+\end{figure}
+
+\end{document}

@@ -4,6 +4,11 @@ local include = {}
 ---@diagnostic disable-next-line: undefined-field
 local tex = _G.tex
 
+function include.decimal(value, places)
+  local number = string.format("%." .. places .. "f", value)
+  return (number:gsub("%.", "{,}"))
+end
+
 function include.value_with_mantice(value, precision, shift, scale)
   local function round_fallback(x)
     if x >= 0 then return math.floor(x + 0.5) else return math.ceil(x - 0.5) end
@@ -108,7 +113,7 @@ function include.pgf_plot_wrap(title,
   if min_x >= 0 and xmin_val < 0 then
     xmin_val = 0
   end
-  local xmax_val = 1.05 * max_x
+  local xmax_val = max_x
 
   local ymin_val = -0.05 * max_y + min_y
   if min_y >= 0 and ymin_val < 0 then

@@ -1,0 +1,626 @@
+\documentclass[12pt,a4paper]{article}
+
+% --- Настройка языка и шрифтов для LuaLaTeX ---
+\usepackage{fontspec}
+\defaultfontfeatures{Ligatures=TeX,Scale=MatchLowercase}
+
+\setmainfont{Alice-Regular}[
+    Path=font/,
+    Extension=.ttf,
+    BoldFont = Alice-Regular,
+    ItalicFont = Alice-Regular,
+    BoldItalicFont = Alice-Regular,
+    BoldFeatures = {FakeBold=1.6},
+    ItalicFeatures = {FakeSlant=0.2},
+    BoldItalicFeatures = {FakeBold=1.6,FakeSlant=0.2}
+]
+
+\newfontfamily\cyrillicfont{Alice-Regular}[
+    Path=font/,
+    Extension=.ttf,
+    BoldFont = Alice-Regular,
+    ItalicFont = Alice-Regular,
+    BoldItalicFont = Alice-Regular,
+    BoldFeatures = {FakeBold=1.6},
+    ItalicFeatures = {FakeSlant=0.2},
+    BoldItalicFeatures = {FakeBold=1.6,FakeSlant=0.2}
+]
+
+\usepackage{polyglossia}
+\setmainlanguage{russian}
+\setsansfont{TeX Gyre Heros}
+\setmonofont{TeX Gyre Cursor}
+
+\usepackage{graphicx}        					% Графика
+\usepackage{amsmath, amsfonts, amssymb, amsthm}	% Математика
+\usepackage{chemfig}
+\usepackage[version=4,arrows=pgf-filled,
+            textfontname=sffamily,
+            mathfontname=mathsf]{mhchem}
+\usepackage[protrusion=false]{microtype}       % Микротипографика
+\usepackage{braket} 						% Braket нотация для квантовой механики
+\usepackage{unicode-math} 					% Современный пакет для математики в LuaLaTeX
+\usepackage{longtable}       				% Таблицы с разрывом страниц
+\usepackage{tikz}           				% Рисование
+\usepackage[europeanresistors]{circuitikz}	% Рисование электрических схем в европейском стиле
+\usepackage{listings}						% Для отображения кода
+\usepackage{tabularx}       				% Для таблиц во всю ширину
+\usepackage{array}		  					% Для расширенных возможностей таблиц
+\usepackage{float}          				% Для точного позиционирования фигур
+\usepackage{pgfplots}                          % Для построения графиков
+\usepackage{caption}                           % Для настройки подписей к рисункам и таблицам
+\usepackage{xfp}                               % Для вычислений в LaTeX
+\usepackage{luacode}                           % Для выполнения Lua-кода в документе    
+\pgfplotsset{compat=1.18}
+\usepackage[paper=a4paper,
+            top=20mm,
+            bottom=20mm,
+            left=10mm,
+            right=10mm,
+            footskip=0.4in 
+]{geometry}
+
+\usetikzlibrary{arrows.meta}
+
+% --- Колонтитулы ---
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+
+% --- Теоремы и окружения ---
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\renewcommand\lstlistingname{Исходный код}
+
+\lstdefinestyle{main}{
+	backgroundcolor=\color{gray!8},   
+	commentstyle=\color{green!50!black},
+	keywordstyle=\color{blue!80!black},
+	numberstyle=\small\color{darkgray},
+	stringstyle=\rmfamily\color{orange!90!black},
+	basicstyle=\ttfamily\small,
+	breakatwhitespace=false,         
+	breaklines=true,                   
+	keepspaces=true,                 
+	numbers=left,                    
+	numbersep=8pt,                  
+	showspaces=false,                
+	showstringspaces=false,
+	showtabs=false,                  
+	tabsize=4
+}	
+
+\lstset{style=main}
+
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\renewcommand{\arraystretch}{1.25}
+
+\begin{luacode*}
+    data = require("data")
+
+    -- Десятичная запятая и округление только на этапе вывода.
+    function print_value(x, places, scientific)
+        local fmt = "%." .. places .. (scientific and "e" or "f")
+        local value = string.format(fmt, x)
+        local mantissa, exponent = value:match("^(.-)e([+-]%d+)$")
+        tex.sprint(((mantissa or value):gsub("%.", "{,}")))
+        if exponent then
+            tex.sprint("\\cdot 10^{" .. tonumber(exponent) .. "}")
+        end
+    end
+\end{luacode*}
+\newcommand{\val}[2]{\directlua{print_value(data.#1, #2, false)}}
+\newcommand{\sci}[2]{\directlua{print_value(data.#1, #2, true)}}
+\newcommand{\mobunit}{\frac{\text{см}^2}{\text{В}\cdot\text{с}}}
+\newcommand{\gunit}{\frac{\text{с}}{\text{см}^4}}
+\newcommand{\junit}{\frac{\text{А}}{\text{см}^2}}
+\fancyhead[L]{\small Твердотельная электроника}
+\fancyhead[R]{\small Семинар 5 \quad Вариант 1}
+\fancyfoot[C]{\small\thepage}
+\setlength{\headheight}{15pt}
+
+\begin{document}
+
+\section{\large\textnormal{Определить, тонкая или толстая база $p$-типа, и вычислить число Гуммеля в базе по её толщине, концентрации примеси и времени жизни электронов.}}
+
+\begin{figure}[H]
+    \centering\begin{minipage}[t]{0.3\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{|X|}
+            \hline
+            \multicolumn{1}{|C|}{Дано} \\
+            \hline
+            База $p$-типа \\
+            $w_\text{б}=1$ мкм \\
+            $\tau_\text{б}=10$ нс \\
+            $N_\text{б}=10^{18}$ см$^{-3}$ \\
+            $\mu_n=\mu_n(N_\text{б})$ \\
+            \hline
+            \multicolumn{1}{|C|}{Найти} \\
+            \hline
+            Тип базы \\
+            $G_\text{б}$ — ? \\
+            \hline
+        \end{tabularx}
+
+        \medskip
+        \raggedright
+        В $p$-базе неосновные носители заряда --- электроны.
+
+        По соотношению Эйнштейна
+        \[
+            D_n=\mu_n\varphi_T,\quad \varphi_T=\frac{kT}{q}.
+        \]
+        Диффузионная длина
+        \[
+            L_n=\sqrt{D_n\tau_\text{б}}.
+        \]
+        Для тонкой базы $w_\text{б}\ll L_n$, для толстой $w_\text{б}\gg L_n$.
+
+        \medskip
+        Число Гуммеля с учётом коэффициента диффузии
+        \[
+            G_\text{б}=\int_0^{w_\text{б}}\frac{N_\text{б}(x)}{D_n(x)}\,dx.
+        \]
+
+    \end{minipage}\hfill\begin{minipage}[t]{0.7\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{C|}
+            \hline
+            Решение \\
+            \hline
+        \end{tabularx}
+
+        \vspace{0.5em}
+        \hspace{0.025\textwidth}
+        \begin{minipage}[t]{0.95\textwidth}
+
+            Рассмотрим однородную кремниевую базу при $T=300$ К.
+            Выразим толщину в сантиметрах, а время жизни в секундах.
+            \[
+                w_\text{б}=10^{-4}\text{ см},\qquad \tau_\text{б}=10^{-8}\text{ с}.
+            \]
+            При $N_\text{б}=10^{18}\text{ см}^{-3}$ подвижность электронов зависит
+            от логарифма концентрации примеси
+            \[
+                \mu_n=1300\left(1-0{,}115\ln\frac{10^{18}}{3\cdot10^{15}}\right)
+                     \approx\val{mu_n}{2}\,\mobunit.
+            \]
+            Найдём температурный потенциал и коэффициент диффузии
+            \[
+                \begin{aligned}
+                    \varphi_T &= \frac{kT}{q}\approx\val{phi_T}{4}\text{ В},\\
+                    D_n &= \mu_n\varphi_T\approx\val{mu_n}{2}\cdot\val{phi_T}{4}
+                         \,\frac{\text{см}^2}{\text{с}}\approx\val{D}{3}\,\frac{\text{см}^2}{\text{с}}.
+                \end{aligned}
+            \]
+            Сравним диффузионную длину с толщиной базы
+            \[
+                L_n\approx\sqrt{\val{D}{3}\cdot10^{-8}}\text{ см}
+                \approx\val{L * 1e4}{3}\text{ мкм},\qquad
+                \frac{w_\text{б}}{L_n}\approx\val{ratio}{3}.
+            \]
+            Оценим характерное время диффузии через базу
+            \[
+                t_\text{д}\approx\frac{w_\text{б}^2}{2D_n}
+                  \approx\val{w^2 / (2 * data.D) * 1e9}{2}\text{ нс}
+                  \ll \tau_\text{б}=10\text{ нс}.
+            \]
+            Время диффузии мало по сравнению со временем жизни электронов,
+            поэтому базу можно считать тонкой.
+
+            \medskip
+            В однородной базе $N_\text{б}$ и $D_n$ постоянны.
+            Число примесных атомов на единицу площади равно
+            $N_\text{б}w_\text{б}=10^{14}\text{ см}^{-2}$. Разделив его на $D_n$, получим
+            \[
+                G_\text{б}=\frac{N_\text{б}w_\text{б}}{D_n}
+                  \approx\frac{10^{18}\cdot10^{-4}}{\val{D}{3}}\,\gunit
+                  \approx\sci{G}{3}\,\gunit.
+            \]
+            \textbf{Ответ.} База тонкая, $G_\text{б}\approx\sci{G}{3}\,\gunit$.
+
+        \end{minipage}
+    \end{minipage}
+\end{figure}
+
+\pagebreak
+
+\section{\large\textnormal{Рассчитать плотность теплового тока $j_s$ и полный тепловой ток диода $I_s$ при заданной площади поперечного сечения $S$. Считать, что тепловой ток определяется только свойствами базы.}}
+
+\begin{figure}[H]
+    \centering\begin{minipage}[t]{0.3\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{|X|}
+            \hline
+            \multicolumn{1}{|C|}{Дано} \\
+            \hline
+            $S=100$ мкм$^2$ \\
+            $G_\text{б}\approx\sci{G}{3}\,\gunit$ \\
+            $n_i=1{,}5\cdot10^{10}$ см$^{-3}$ \\
+            $q\approx1{,}6\cdot10^{-19}$ Кл \\
+            $T=300$ К \\
+            \hline
+            \multicolumn{1}{|C|}{Найти} \\
+            \hline
+            $j_s$ — ? \\
+            $I_s$ — ? \\
+            \hline
+        \end{tabularx}
+
+        \medskip
+        \raggedright
+        Равновесная концентрация электронов в $p$-базе
+        \[
+            n_{p0}=\frac{n_i^2}{N_\text{б}}.
+        \]
+        В тонкой базе профиль избытка электронов близок к линейному. Плотность теплового тока по модулю
+        \[
+            j_s=\frac{qD_n n_{p0}}{w_\text{б}}.
+        \]
+        При равномерной плотности тока
+        \[
+            I_s=j_sS.
+        \]
+
+    \end{minipage}\hfill\begin{minipage}[t]{0.7\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{C|}
+            \hline
+            Решение \\
+            \hline
+        \end{tabularx}
+
+        \vspace{0.5em}
+        \hspace{0.025\textwidth}
+        \begin{minipage}[t]{0.95\textwidth}
+
+            Для кремния при $300$~К примем $n_i=1{,}5\cdot10^{10}\text{ см}^{-3}$.
+            Тогда равновесная концентрация электронов в базе равна
+            \[
+                n_{p0}=\frac{(1{,}5\cdot10^{10})^2}{10^{18}}\text{ см}^{-3}
+                       =\val{ni^2 / data.N}{0}\text{ см}^{-3}.
+            \]
+            По условию учитываем только электронный ток в базе.
+            Выразим его плотность через число Гуммеля из задачи 1.
+            \[
+                \begin{aligned}
+                j_s &= \frac{qD_n n_i^2}{N_\text{б}w_\text{б}}=\frac{q n_i^2}{G_\text{б}}\\[3pt]
+                    &\approx \frac{1{,}6\cdot10^{-19}\cdot(1{,}5\cdot10^{10})^2}
+                                  {\sci{G}{3}}\,\junit
+                     \approx \sci{js}{3}\,\junit.
+                \end{aligned}
+            \]
+            При переводе площади из мкм$^2$ в см$^2$ возводим коэффициент
+            пересчёта длины в квадрат.
+            \[
+                S=100\,(10^{-4}\text{ см})^2=10^{-6}\text{ см}^2.
+            \]
+            Умножим плотность тока на площадь перехода
+            \[
+                I_s=j_sS\approx\sci{js}{3}\cdot10^{-6}\text{ А}
+                    =\sci{Is}{3}\text{ А}.
+            \]
+
+            \textbf{Проверка приближения.} При идеальном омическом контакте
+            избыток электронов на конце базы равен нулю. С учётом рекомбинации
+            вместо $w_\text{б}$ в формулу тока входит эффективная длина
+            \[
+                w_\text{эфф}=L_n\tanh\left(\frac{w_\text{б}}{L_n}\right)
+                             \approx\val{w_eff * 1e4}{4}\text{ мкм}.
+            \]
+            Тогда $j_s^\ast=j_s w_\text{б}/w_\text{эфф}\approx \sci{js_eff}{3}\,\junit$,
+            а $I_s^\ast\approx\sci{Is_eff}{3}$ А. Поправка составляет
+            $\val{js_eff / data.js * 100 - 100}{2}\,\%$ от результата для тонкой базы.
+
+            \bigskip
+            \textbf{Ответ для тонкой базы.}
+            $j_s\approx\sci{js}{3}\,\junit$, \quad $I_s\approx\sci{Is}{3}$ А.
+
+        \end{minipage}
+    \end{minipage}
+\end{figure}
+
+\pagebreak
+
+\section{\large\textnormal{Рассчитать сопротивление базы $p$-типа с учётом зависимости подвижности основных носителей от концентрации примеси.}}
+
+\begin{figure}[H]
+    \centering\begin{minipage}[t]{0.3\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{|X|}
+            \hline
+            \multicolumn{1}{|C|}{Дано} \\
+            \hline
+            База $p$-типа \\
+            $N_\text{б}=10^{18}$ см$^{-3}$ \\
+            $w_\text{б}=10^{-4}$ см \\
+            $S=10^{-6}$ см$^2$ \\
+            $\mu_p=\mu_p(N_\text{б})$ \\
+            $T=300$ К \\
+            \hline
+            \multicolumn{1}{|C|}{Найти} \\
+            \hline
+            $r_\text{базы}$ — ? \\
+            \hline
+        \end{tabularx}
+
+        \medskip
+        \raggedright
+        Проводимость кремния определяется электронами и дырками
+        \[
+            \sigma=q(n\mu_n+p\mu_p).
+        \]
+        В равновесной $p$-базе при полной ионизации акцепторов $p\approx N_\text{б}$.
+
+        \medskip
+        Удельное сопротивление
+        \[
+            \rho=\frac{1}{\sigma}.
+        \]
+        Для однородной базы постоянного сечения
+        \[
+            r_\text{базы}=\rho\frac{w_\text{б}}{S}.
+        \]
+
+    \end{minipage}\hfill\begin{minipage}[t]{0.7\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{C|}
+            \hline
+            Решение \\
+            \hline
+        \end{tabularx}
+
+        \vspace{0.5em}
+        \hspace{0.025\textwidth}
+        \begin{minipage}[t]{0.95\textwidth}
+
+            В $p$-базе ток переносят в основном дырки. При $N_\text{б}=10^{18}$ см$^{-3}$
+            их подвижность равна
+            \[
+                \mu_p=480\left(1-0{,}130\ln\frac{10^{18}}{10^{16}}\right)
+                   \approx\val{mu_p}{2}\,\mobunit.
+            \]
+            В задаче 2 получили $n_{p0}=\val{ni^2 / data.N}{0}\text{ см}^{-3}$.
+            Оценим отношение электронной проводимости к дырочной
+            \[
+                \frac{n_{p0}\mu_n}{N_\text{б}\mu_p}
+                  \approx\frac{\val{ni^2 / data.N}{0}\cdot\val{mu_n}{2}}
+                                    {10^{18}\cdot\val{mu_p}{2}}
+                  \approx\sci{ni^2 * data.mu_n / (data.N^2 * data.mu_p)}{2}\ll 1.
+            \]
+            Вкладом равновесных электронов можно пренебречь. Для дырочной
+            проводимости получаем
+            \[
+                \begin{aligned}
+                \sigma_\text{б} &\approx qN_\text{б}\mu_p\\
+                    &\approx 1{,}6\cdot10^{-19}\cdot10^{18}\cdot\val{mu_p}{2}
+                               \,\frac{\text{См}}{\text{см}}
+                    \approx\val{sigma}{2}\,\frac{\text{См}}{\text{см}}.
+                \end{aligned}
+            \]
+            Найдём удельное сопротивление материала
+            \[
+                \rho_\text{б}=\frac{1}{\sigma_\text{б}}
+                   \approx\val{rho}{5}\text{ Ом}\cdot\text{см}.
+            \]
+            Ток проходит через всю толщину базы. Подставим её длину и
+            площадь поперечного сечения в формулу сопротивления
+            \[
+                r_\text{базы}=\rho_\text{б}\frac{w_\text{б}}{S}
+                  \approx\val{rho}{5}\cdot\frac{10^{-4}}{10^{-6}}\text{ Ом}
+                  \approx\val{R}{3}\text{ Ом}.
+            \]
+            \textbf{Ответ.} Сопротивление базы $r_\text{базы}\approx\val{R}{3}$ Ом.
+
+        \end{minipage}
+    \end{minipage}
+\end{figure}
+
+\pagebreak
+
+\section{\large\textnormal{При прямом токе $I=1$ мА рассчитать напряжение $U_{pn}$ на $p$--$n$-переходе и напряжение $U$ на выводах диода.}}
+
+\begin{figure}[H]
+    \centering\begin{minipage}[t]{0.3\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{|X|}
+            \hline
+            \multicolumn{1}{|C|}{Дано} \\
+            \hline
+            $I=1$ мА $=10^{-3}$ А \\
+            $I_s\approx\sci{Is}{3}$ А \\
+            $r_\text{базы}\approx\val{R}{3}$ Ом \\
+            $\varphi_T\approx\val{phi_T * 1000}{3}$ мВ \\
+            \hline
+            \multicolumn{1}{|C|}{Найти} \\
+            \hline
+            $U_{pn}$ — ? \\
+            $U$ — ? \\
+            \hline
+        \end{tabularx}
+
+        \medskip
+        \raggedright
+        Уравнение идеального перехода
+        \[
+            I=I_s\left(e^{U_{pn}/\varphi_T}-1\right).
+        \]
+        Падение напряжения на базе по закону Ома
+        \[
+            U_\text{б}=Ir_\text{базы}.
+        \]
+        При последовательном соединении перехода и базы
+        \[
+            U=U_{pn}+U_\text{б}.
+        \]
+        Сопротивлениями эмиттера и контактов пренебрегаем.
+
+    \end{minipage}\hfill\begin{minipage}[t]{0.7\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{C|}
+            \hline
+            Решение \\
+            \hline
+        \end{tabularx}
+
+        \vspace{0.5em}
+        \hspace{0.025\textwidth}
+        \begin{minipage}[t]{0.95\textwidth}
+
+            Через переход и базу протекает один и тот же ток $I$.
+            На схеме показаны полярности напряжений при прямом смещении.
+
+            \begin{center}
+                \begin{circuitikz}
+                    \draw (0,0) node[left] {$+$} to[short,o-,i=$I$] (1.4,0)
+                          to[D,l=$p$--$n$] (4.2,0)
+                          to[R,l=$r_\text{базы}$] (7,0)
+                          to[short,-o] (8,0) node[right] {$-$};
+                    \draw[->] (0,-0.6) -- node[midway,fill=white] {$U_{pn}$} (4.1,-0.6);
+                    \draw[->] (4.3,-0.6) -- node[midway,fill=white] {$U_\text{б}$} (8,-0.6);
+                    \draw[->] (0,-1.3) -- node[midway,fill=white] {$U$} (8,-1.3);
+                \end{circuitikz}
+            \end{center}
+
+            Из уравнения перехода выразим экспоненту и возьмём натуральный
+            логарифм обеих частей
+            \[
+                e^{U_{pn}/\varphi_T}=1+\frac{I}{I_s},\qquad
+                U_{pn}=\varphi_T\ln\left(1+\frac{I}{I_s}\right).
+            \]
+            Используем тепловой ток для тонкой базы из задачи 2
+            \[
+                U_{pn}\approx\val{phi_T}{4}\ln\left(1+\frac{10^{-3}}{\sci{Is}{3}}\right)
+                    \text{ В}\approx\val{Upn}{5}\text{ В}.
+            \]
+            Падение напряжения на базе составляет
+            \[
+                U_\text{б}\approx10^{-3}\cdot\val{R}{3}\text{ В}
+                                =\val{Ub * 1000}{3}\text{ мВ}.
+            \]
+            Сложим оба напряжения в вольтах
+            \[
+                U\approx(\val{Upn}{7}+\val{Ub}{7})\text{ В}
+                  \approx\val{U}{5}\text{ В}.
+            \]
+            Если учесть рекомбинацию в базе и подставить $I_s^\ast$ из задачи 2,
+            получим $U_{pn}^\ast\approx\val{Upn_eff}{5}$ В и
+            $U^\ast\approx\val{U_eff}{5}$ В. Напряжение на диоде уменьшится
+            на $\val{U * 1000 - data.U_eff * 1000}{2}$ мВ.
+
+            \bigskip
+            \textbf{Ответ для тонкой базы.}
+            $U_{pn}\approx\val{Upn}{5}$ В, \quad $U\approx\val{U}{5}$ В.
+
+        \end{minipage}
+    \end{minipage}
+\end{figure}
+
+\pagebreak
+
+\section{\large\textnormal{Найти ток омического вырождения $I_B$ для диода из предыдущих задач.}}
+
+\begin{figure}[H]
+    \centering\begin{minipage}[t]{0.3\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{|X|}
+            \hline
+            \multicolumn{1}{|C|}{Дано} \\
+            \hline
+            $r_\text{базы}\approx\val{R}{3}$ Ом \\
+            $\varphi_T\approx\val{phi_T * 1000}{3}$ мВ \\
+            $I_s\approx\sci{Is}{3}$ А \\
+            $I=1$ мА \\
+            \hline
+            \multicolumn{1}{|C|}{Найти} \\
+            \hline
+            $I_B$ — ? \\
+            \hline
+        \end{tabularx}
+
+        \medskip
+        \raggedright
+        Дифференциальное сопротивление перехода
+        \[
+            r_{pn}=\frac{dU_{pn}}{dI}.
+        \]
+        Для диода с последовательным сопротивлением базы
+        \[
+            \frac{dU}{dI}=r_{pn}+r_\text{базы}.
+        \]
+        За начало омического вырождения примем равенство этих вкладов
+        \[
+            r_{pn}(I_B)=r_\text{базы}.
+        \]
+
+    \end{minipage}\hfill\begin{minipage}[t]{0.7\textwidth}
+        \vspace{0em}
+        \begin{tabularx}{\textwidth}{C|}
+            \hline
+            Решение \\
+            \hline
+        \end{tabularx}
+
+        \vspace{0.5em}
+        \hspace{0.025\textwidth}
+        \begin{minipage}[t]{0.95\textwidth}
+
+            С ростом прямого тока дифференциальное сопротивление перехода
+            уменьшается. Сопротивление базы в принятой модели постоянно.
+            Найдём ток, при котором малое приращение тока создаёт одинаковые
+            приращения напряжения на переходе и на базе.
+
+            \medskip
+            Продифференцируем выражение для $U_{pn}$ из задачи 4
+            \[
+                r_{pn}(I)=\frac{d}{dI}
+                    \left[\varphi_T\ln\left(1+\frac{I}{I_s}\right)\right]
+                  =\frac{\varphi_T}{I+I_s}.
+            \]
+            Подставим условие начала омического вырождения
+            \[
+                \frac{\varphi_T}{I_B+I_s}=r_\text{базы},\qquad
+                I_B=\frac{\varphi_T}{r_\text{базы}}-I_s.
+            \]
+            Тепловой ток $I_s$ порядка $10^{-18}$~А. При расчёте тока
+            в миллиамперах им можно пренебречь. Получаем
+            \[
+                I_B\approx\frac{\varphi_T}{r_\text{базы}}
+                  \approx\frac{\val{phi_T * 1000}{3}\text{ мВ}}{\val{R}{3}\text{ Ом}}
+                  \approx\val{I_B * 1000}{3}\text{ мА}.
+            \]
+
+            \textbf{Проверка рабочего режима.} При заданном токе $I=1$ мА
+            \[
+                r_{pn}\approx\frac{\val{phi_T * 1000}{3}\text{ мВ}}{1\text{ мА}}
+                   =\val{r_pn}{3}\text{ Ом}>\val{R}{3}\text{ Ом}.
+            \]
+            Значит, при малом увеличении тока напряжение на переходе
+            изменяется примерно в $\val{r_pn / data.R}{2}$ раза сильнее,
+            чем на базе. При $I\gg I_B$ наклон зависимости $U(I)$
+            определяется главным образом сопротивлением базы.
+
+            \bigskip
+            \textbf{Ответ.} $I_B\approx\val{I_B * 1000}{3}$ мА.
+            При $I=1$ мА омическое вырождение ещё не наступило.
+
+        \end{minipage}
+    \end{minipage}
+\end{figure}
+
+\end{document}

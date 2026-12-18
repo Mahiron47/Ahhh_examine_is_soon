@@ -33,7 +33,6 @@
 
 \usepackage{graphicx}        					% Графика
 \usepackage{amsmath, amsfonts, amssymb, amsthm}	% Математика
-\usepackage{mathtools}
 \usepackage{chemfig}
 \usepackage[version=4,arrows=pgf-filled,
             textfontname=sffamily,
@@ -53,7 +52,7 @@
 \usepackage{xfp}                               % Для вычислений в LaTeX
 \usepackage{luacode}                           % Для выполнения Lua-кода в документе    
 \pgfplotsset{compat=1.18}
-\usepackage[paper=letterpaper,
+\usepackage[paper=a4paper,
             top=20mm,
             bottom=20mm,
             left=10mm,
@@ -113,8 +112,15 @@
 \begin{luacode*}
     data = require("data")
     include = require("include")
-    handle = require("handle")
 \end{luacode*}
+
+% Численные результаты округляем только при выводе.
+\newcommand{\val}[2]{\directlua{tex.sprint(include.decimal(data.#1, #2))}}
+
+\fancyhead[L]{\small Твердотельная электроника}
+\fancyhead[R]{\small Семинар 4 \quad Вариант 1}
+\fancyfoot[C]{\small\thepage}
+\setlength{\headheight}{15pt}
 
 \begin{document}
 
@@ -132,9 +138,8 @@
         $T = 300$ К \\
         $N_\text{э} = 10^{20}$ см$^{-3}$ ($n^+$-тип) \\
         $N_\text{б} = 10^{18}$ см$^{-3}$ ($p$-тип) \\
-        $n_i = 1.45 \cdot 10^{10}$ см$^{-3}$ \\
-        $k = 1.381 \cdot 10^{-23}$ Дж/К \\
-        $e = 1.602 \cdot 10^{-19}$ Кл \\
+        $n_i = 1{,}5 \cdot 10^{10}$ см$^{-3}$ \\
+        $\varphi_T=25{,}8$ мВ \\
         \hline
         \multicolumn{1}{|C|}{Найти} \\
         \hline
@@ -147,18 +152,18 @@
     \end{tabularx}
 
     \vspace{0.8em}
-    Потенциалы относительно собственного Si ($E_i$):
+    Модули потенциалов
     \begin{equation*}
         \varphi_{0\text{э}} = \frac{kT}{e}\ln\left(\frac{N_\text{э}}{n_i}\right)
     \end{equation*}
     \begin{equation*}
         \varphi_{0\text{б}} = \frac{kT}{e}\ln\left(\frac{N_\text{б}}{n_i}\right)
     \end{equation*}
-    Контактный потенциал:
+    Контактный потенциал
     \begin{equation*}
         \varphi_k = \varphi_{0\text{э}} + \varphi_{0\text{б}}
     \end{equation*}
-    Падения потенциала на ОПЗ:
+    Падения напряжения в области пространственного заряда (ОПЗ)
     \begin{equation*}
         \Delta\varphi_{0\text{э}} = \varphi_k \frac{N_\text{б}}{N_\text{э} + N_\text{б}}
     \end{equation*}
@@ -177,95 +182,48 @@
         \vspace{0.5em}
         \hspace{0.025\textwidth}
         \begin{minipage}[t]{0.95\textwidth}
-            Температурный потенциал при $T = 300\text{ К}$:
-            \begin{equation*}
-                \varphi_T = \frac{kT}{e} = \frac{1.38 \cdot 10^{-23} \cdot 300}{1.60 \cdot 10^{-19}} \approx \directlua{
-                    tex.sprint(include.value_with_mantice(data.phi_T, 3, 0, 0))
-                } \text{ В} \approx 25.9\text{ мВ}
-            \end{equation*}
-
-            1) Встроенный потенциал в эмиттере ($n^+$-тип):
-            \begin{equation*}
+            При $T=300$ К температурный потенциал равен
+            \[
+                \varphi_T = \frac{kT}{e} \approx \val{phi_T}{4}\text{ В}.
+            \]
+            В каждой нейтральной области найдём модуль потенциала
+            $\varphi_0=|E_F-E_i|/e$, где $E_i$ --- собственный уровень.
+            Используем приближение Больцмана. При $N_\text{э}=10^{20}\text{ см}^{-3}$
+            оно даёт лишь оценку из-за вырождения электронного газа.
+            \[
                 \begin{aligned}
-                    \varphi_{0\text{э}} &= \frac{kT}{e}\ln\left(\frac{N_\text{э}}{n_i}\right) = \\
-                    &= \directlua{
-                        tex.sprint(include.value_with_mantice(data.phi_T, 3, 0, 0) .. 
-                                   " \\ln\\left(\\frac{"
-                                   .. include.value_with_mantice(data.N_e, 3, 0, 0) .. 
-                                   "}{"
-                                   .. include.value_with_mantice(data.n_i, 3, 0, 0) .. 
-                                   "}\\right) \\approx "
-                                   .. include.value_with_mantice(data.phi_0e, 3, -1, 0))
-                    } \text{ В}
+                    \varphi_{0\text{э}} &= \varphi_T \ln\frac{10^{20}}{1{,}5\cdot 10^{10}}
+                        \approx \val{phi_0e}{4}\text{ В},\\[4pt]
+                    \varphi_{0\text{б}} &= \varphi_T \ln\frac{10^{18}}{1{,}5\cdot 10^{10}}
+                        \approx \val{phi_0b}{4}\text{ В}.
                 \end{aligned}
-            \end{equation*}
+            \]
+            В $n^+$-эмиттере $E_F-E_i>0$, в $p$-базе $E_F-E_i<0$.
+            Поэтому контактная разность потенциалов равна сумме модулей
+            \[
+                \varphi_k = \varphi_{0\text{э}}+\varphi_{0\text{б}}
+                    \approx \val{phi_k}{4}\text{ В}.
+            \]
 
-            2) Встроенный потенциал в базе ($p$-тип):
-            \begin{equation*}
+            Для резкого перехода падения напряжения по обе стороны
+            границы обратно пропорциональны концентрациям примеси.
+            Так как $N_\text{э}/N_\text{б}=100$, получаем
+            \[
                 \begin{aligned}
-                    \varphi_{0\text{б}} &= \frac{kT}{e}\ln\left(\frac{N_\text{б}}{n_i}\right) = \\
-                    &= \directlua{
-                        tex.sprint(include.value_with_mantice(data.phi_T, 3, 0, 0) .. 
-                                   " \\ln\\left(\\frac{"
-                                   .. include.value_with_mantice(data.N_b, 3, 0, 0) .. 
-                                   "}{"
-                                   .. include.value_with_mantice(data.n_i, 3, 0, 0) .. 
-                                   "}\\right) \\approx "
-                                   .. include.value_with_mantice(data.phi_0b, 3, -1, 0))
-                    } \text{ В}
+                    \Delta\varphi_{0\text{э}} &= \frac{\varphi_k}{101}
+                        \approx \val{delta_phi_0e}{5}\text{ В},\\[4pt]
+                    \Delta\varphi_{0\text{б}} &= \frac{100\varphi_k}{101}
+                        \approx \val{delta_phi_0b}{5}\text{ В}.
                 \end{aligned}
-            \end{equation*}
+            \]
+            Сумма падений равна $\varphi_k$. На базу приходится около
+            $99\,\%$ этой разности потенциалов.
 
-            Полная контактная разность потенциалов перехода:
-            \begin{equation*}
-                \varphi_k = \varphi_{0\text{э}} + \varphi_{0\text{б}} = \directlua{
-                    tex.sprint(include.value_with_mantice(data.phi_0e, 3, -1, 0) .. 
-                               " + " .. 
-                               include.value_with_mantice(data.phi_0b, 3, -1, 0) .. 
-                               " = " .. 
-                               include.value_with_mantice(data.phi_k, 3, 0, 0))
-                } \text{ В}
-            \end{equation*}
-
-            Падения контактного потенциала на слоях ОПЗ эмиттера и базы:
-            \begin{equation*}
-                \begin{aligned}
-                    \Delta\varphi_{0\text{э}} &= \varphi_k \frac{N_\text{б}}{N_\text{э} + N_\text{б}} = \directlua{
-                        tex.sprint(include.value_with_mantice(data.phi_k, 3, 0, 0) .. 
-                                   " \\cdot \\frac{" .. 
-                                   include.value_with_mantice(data.N_b, 3, 0, 0) .. 
-                                   "}{" .. 
-                                   include.value_with_mantice(data.N_e, 3, 0, 0) .. 
-                                   " + " .. 
-                                   include.value_with_mantice(data.N_b, 3, 0, 0) .. 
-                                   "} \\approx " .. 
-                                   include.value_with_mantice(data.delta_phi_0e, 3, 0, 0))
-                    } \text{ В} \\
-                    \Delta\varphi_{0\text{б}} &= \varphi_k \frac{N_\text{э}}{N_\text{э} + N_\text{б}} = \directlua{
-                        tex.sprint(include.value_with_mantice(data.phi_k, 3, 0, 0) .. 
-                                   " \\cdot \\frac{" .. 
-                                   include.value_with_mantice(data.N_e, 3, 0, 0) .. 
-                                   "}{" .. 
-                                   include.value_with_mantice(data.N_e, 3, 0, 0) .. 
-                                   " + " .. 
-                                   include.value_with_mantice(data.N_b, 3, 0, 0) .. 
-                                   "} \\approx " .. 
-                                   include.value_with_mantice(data.delta_phi_0b, 3, 0, 0))
-                    } \text{ В}
-                \end{aligned}
-            \end{equation*}
-
-            Ответ: $\varphi_{0\text{э}} \approx \directlua{
-                tex.sprint(include.value_with_mantice(data.phi_0e, 3, -1, 0))
-            } \text{ В}$, $\varphi_{0\text{б}} \approx \directlua{
-                tex.sprint(include.value_with_mantice(data.phi_0b, 3, -1, 0))
-            } \text{ В}$, контактный потенциал $\varphi_k \approx \directlua{
-                tex.sprint(include.value_with_mantice(data.phi_k, 3, 0, 0))
-            } \text{ В}$ (падения на ОПЗ: $\Delta\varphi_{0\text{э}} \approx \directlua{
-                tex.sprint(include.value_with_mantice(data.delta_phi_0e, 3, 0, 0))
-            } \text{ В} \approx 10.4\text{ мВ}$, $\Delta\varphi_{0\text{б}} \approx \directlua{
-                tex.sprint(include.value_with_mantice(data.delta_phi_0b, 3, 0, 0))
-            } \text{ В}$).
+            \medskip
+            \textbf{Ответ.} Модули встроенных потенциалов в эмиттере и базе
+            равны соответственно $\val{phi_0e}{4}$ В и $\val{phi_0b}{4}$ В.
+            Падения напряжения в ОПЗ составляют $\val{delta_phi_0e}{5}$ В
+            и $\val{delta_phi_0b}{5}$ В.
     \end{minipage}\end{minipage}
 \end{figure}
 
@@ -304,7 +262,7 @@
     \begin{equation*}
         \frac{l_{n0}}{l_{p0}} = \frac{N_\text{б}}{N_\text{э}} = \frac{10^{18}}{10^{20}} = 10^{-2}
     \end{equation*}
-    Из условия электронейтральности $q N_\text{э} l_{n0} = q N_\text{б} l_{p0}$ следует, что ОПЗ практически целиком ($99\%$) сосредоточена в слаболегированной базе ($l_{p0} \approx l_0$).
+    Из условия электронейтральности $N_\text{э} l_{n0} = N_\text{б} l_{p0}$ следует, что ОПЗ практически целиком ($99\%$) сосредоточена в слаболегированной базе ($l_{p0} \approx l_0$).
     \end{minipage}\hfill\begin{minipage}[t]{0.7\textwidth}
         \vspace{0em}
         \begin{tabularx}{\textwidth}{C|}
@@ -317,82 +275,74 @@
         \hspace{0.025\textwidth}
         \begin{minipage}[t]{0.95\textwidth}
             \centering
-            \begin{tikzpicture}[scale=0.88, every node/.style={scale=0.90}]
+            \begin{tikzpicture}[scale=0.94, every node/.style={scale=0.90}]
                 % Emitter neutral
-                \fill[blue!10] (-4.5,-1.1) rectangle (-0.4,1.1);
+                \fill[blue!10] (-4.5,-1.1) rectangle (-0.6,1.1);
                 % Emitter SCR
-                \fill[blue!25] (-0.4,-1.1) rectangle (0,1.1);
+                \fill[blue!25] (-0.6,-1.1) rectangle (0,1.1);
                 % Base SCR
                 \fill[red!25] (0,-1.1) rectangle (2.5,1.1);
                 % Base neutral
-                \fill[red!10] (2.5,-1.1) rectangle (5.5,1.1);
+                \fill[red!10] (2.5,-1.1) rectangle (6.0,1.1);
 
                 % Ohmic contacts
                 \fill[gray!40] (-4.7,-1.1) rectangle (-4.5,1.1);
-                \fill[gray!40] (5.5,-1.1) rectangle (5.7,1.1);
+                \fill[gray!40] (6.0,-1.1) rectangle (6.2,1.1);
                 \draw[thick] (-4.7,-1.1) rectangle (-4.5,1.1);
-                \draw[thick] (5.5,-1.1) rectangle (5.7,1.1);
+                \draw[thick] (6.0,-1.1) rectangle (6.2,1.1);
                 \node[rotate=90] at (-4.95,0) {\tiny Катод (К)};
-                \node[rotate=-90] at (5.95,0) {\tiny Анод (А)};
+                \node[rotate=-90] at (6.45,0) {\tiny Анод (А)};
 
                 % Border
-                \draw[thick] (-4.5,-1.1) rectangle (5.5,1.1);
+                \draw[thick] (-4.5,-1.1) rectangle (6.0,1.1);
 
                 % Metallurgical junction
                 \draw[very thick, dashed, black!80] (0,-1.1) -- (0,1.8);
                 \node[above=1pt, align=center] at (0,1.8) {\footnotesize Металлургический переход ($x = 0$)};
 
                 % SCR boundaries & coordinate labels on top
-                \draw[thick, black!60] (-0.4,-1.1) -- (-0.4,1.3);
+                \draw[thick, black!60] (-0.6,-1.1) -- (-0.6,1.3);
                 \draw[thick, black!60] (2.5,-1.1) -- (2.5,1.3);
-                \node[above] at (-0.4,1.25) {\footnotesize $-l_{n0}$};
+                \node[above] at (-0.6,1.25) {\footnotesize $-l_{n0}$};
                 \node[above] at (2.5,1.25) {\footnotesize $l_{p0}$};
 
                 % Charges in SCR
-                \node at (-0.2,0.45) {\footnotesize $\oplus$};
-                \node at (-0.2,-0.45) {\footnotesize $\oplus$};
-                \node at (0.6,0.45) {\footnotesize $\ominus$};
-                \node at (0.6,-0.45) {\footnotesize $\ominus$};
-                \node at (1.3,0.45) {\footnotesize $\ominus$};
-                \node at (1.3,-0.45) {\footnotesize $\ominus$};
-                \node at (2.0,0.45) {\footnotesize $\ominus$};
-                \node at (2.0,-0.45) {\footnotesize $\ominus$};
+                \node at (-0.3,0.45) {\footnotesize $\oplus$};
+                \node at (-0.3,-0.45) {\footnotesize $\oplus$};
+                \node at (1.25,0.45) {\footnotesize $\ominus$};
+                \node at (1.25,-0.45) {\footnotesize $\ominus$};
 
                 % Region labels
-                \node[align=center] at (-2.45,0) {\textbf{Эмиттер} ($n^+$)\\ $N_D = 10^{20}\text{ см}^{-3}$};
-                \node[align=center] at (4.0,0) {\textbf{База} ($p$)\\ $N_A = 10^{18}\text{ см}^{-3}$};
+                \node[align=center] at (-2.55,0) {\textbf{Эмиттер} ($n^+$)\\ $N_D = 10^{20}\text{ см}^{-3}$};
+                \node[align=center] at (4.25,0) {\textbf{База} ($p$)\\ $N_A = 10^{18}\text{ см}^{-3}$};
 
                 % Layer 1 brackets (neutral regions) below
-                \draw[{Latex[length=2mm]}-{Latex[length=2mm]}, thick] (-4.5,-1.5) -- (-0.4,-1.5) 
+                \draw[{Latex[length=2mm]}-{Latex[length=2mm]}, thick] (-4.5,-1.5) -- (-0.6,-1.5)
                     node[midway, below, align=center] {\footnotesize Нейтральная обл. эмиттера};
-                \draw[{Latex[length=2mm]}-{Latex[length=2mm]}, thick] (2.5,-1.5) -- (5.5,-1.5) 
+                \draw[{Latex[length=2mm]}-{Latex[length=2mm]}, thick] (2.5,-1.5) -- (6.0,-1.5)
                     node[midway, below, align=center] {\footnotesize Нейтральная обл. базы};
 
                 % Layer 2 bracket (SCR) below
-                \draw[thin, dashed, gray!70] (-0.4,-1.1) -- (-0.4,-2.4);
+                \draw[thin, dashed, gray!70] (-0.6,-1.1) -- (-0.6,-2.4);
                 \draw[thin, dashed, gray!70] (2.5,-1.1) -- (2.5,-2.4);
-                \draw[{Latex[length=2mm]}-{Latex[length=2mm]}, thick] (-0.4,-2.3) -- (2.5,-2.3) 
+                \draw[{Latex[length=2mm]}-{Latex[length=2mm]}, thick] (-0.6,-2.3) -- (2.5,-2.3)
                     node[midway, below] {\footnotesize ОПЗ ($l_0 = l_{n0} + l_{p0}$)};
             \end{tikzpicture}
 
-            \vspace{0.8em}
-            \raggedright
-            \textbf{Характеристики областей структуры:}
-            \begin{itemize}
-                \item \textbf{Эмиттер} --- сильнолегированная область $n^+$-типа ($N_D = 10^{20}\text{ см}^{-3}$, вывод катода):
-                \begin{itemize}
-                    \item Основные носители заряда: \textbf{электроны} ($n$);
-                    \item Неосновные носители заряда: \textbf{дырки} ($p$).
-                \end{itemize}
-                \item \textbf{База} --- область $p$-типа ($N_A = 10^{18}\text{ см}^{-3}$, вывод анода):
-                \begin{itemize}
-                    \item Основные носители заряда: \textbf{дырки} ($p$);
-                    \item Неосновные носители заряда: \textbf{электроны} ($n$).
-                \end{itemize}
-            \end{itemize}
+            \par\smallskip
+            {\small Схема дана без соблюдения масштаба. В ОПЗ знаками
+            $\oplus$ и $\ominus$ обозначены ионы доноров и акцепторов
+            соответственно. Суммарные заряды слоёв равны по модулю.\par}
 
-            \vspace{0.4em}
-            Ответ: Эмиттер: $n^+$-тип (осн. носители --- $e^-$, неосн. --- $p$). База: $p$-тип (осн. носители --- $p$, неосн. --- $e^-$).
+            \bigskip
+            \begin{tabularx}{\linewidth}{|l|C|C|}
+                \hline
+                Область & Основные носители & Неосновные носители \\
+                \hline
+                Эмиттер ($n^+$) & электроны & дырки \\
+                База ($p$) & дырки & электроны \\
+                \hline
+            \end{tabularx}
     \end{minipage}\end{minipage}
 \end{figure}
 
@@ -410,7 +360,7 @@
         \hline
         $N_\text{б} = 10^{18}$ см$^{-3}$ \\
         $\delta = 1$ \\
-        $n_i = 1.45 \cdot 10^{10}$ см$^{-3}$ \\
+        $n_i = 1{,}5 \cdot 10^{10}$ см$^{-3}$ \\
         $T = 300$ К \\
         \hline
         \multicolumn{1}{|C|}{Найти} \\
@@ -420,18 +370,19 @@
     \end{tabularx}
 
     \vspace{0.8em}
-    Уровень инжекции $\delta$ в базе $p$-типа определяется как
-    \begin{equation*}
-        \delta = \frac{\Delta n(0)}{p_{p0}} = \frac{\Delta n(0)}{N_\text{б}}
-    \end{equation*}
-    где избыточная концентрация неосновных носителей на границе ОПЗ:
-    \begin{equation*}
-        \Delta n(0) = n_{p0}\left(e^{\frac{U}{\varphi_T}} - 1\right)
-    \end{equation*}
-    а равновесная концентрация:
-    \begin{equation*}
-        n_{p0} = \frac{n_i^2}{N_\text{б}}
-    \end{equation*}
+    Уровень инжекции у края ОПЗ со стороны $p$-базы
+    \[
+        \delta = \frac{\Delta n}{p_{p0}}, \qquad p_{p0}\approx N_\text{б}.
+    \]
+    В равновесии
+    \[
+        n_{p0}p_{p0} = n_i^2.
+    \]
+    В квазинейтральной базе
+    \[
+        \Delta p = \Delta n.
+    \]
+    Напряжение $U$ считаем приложенным к переходу. Падением напряжения в нейтральных областях пренебрегаем.
     \end{minipage}\hfill\begin{minipage}[t]{0.7\textwidth}
         \vspace{0em}
         \begin{tabularx}{\textwidth}{C|}
@@ -443,53 +394,44 @@
         \vspace{0.5em}
         \hspace{0.025\textwidth}
         \begin{minipage}[t]{0.95\textwidth}
-            Равновесная концентрация неосновных носителей (электронов) в базе:
-            \begin{equation*}
-                n_{p0} = \frac{n_i^2}{N_\text{б}} = \directlua{
-                    tex.sprint("\\frac{("
-                               .. include.value_with_mantice(data.n_i, 3, 0, 0) .. 
-                               ")^2}{"
-                               .. include.value_with_mantice(data.N_b, 3, 0, 0) .. 
-                               "} = "
-                               .. include.value_with_mantice(data.n_p0, 3, 0, 0))
-                } \text{ см}^{-3}
-            \end{equation*}
-
-            По определению уровня инжекции при $\delta = 1$:
-            \begin{equation*}
-                \delta = \frac{\Delta n(0)}{N_\text{б}} = \frac{n_{p0}}{N_\text{б}}\left(e^{\frac{U}{\varphi_T}} - 1\right) = 1
-            \end{equation*}
-            Отсюда:
-            \begin{equation*}
-                e^{\frac{U}{\varphi_T}} = 1 + \frac{N_\text{б}}{n_{p0}} = 1 + \frac{N_\text{б}^2}{n_i^2}
-            \end{equation*}
-            Так как $\frac{N_\text{б}^2}{n_i^2} \approx 4.76 \cdot 10^{15} \gg 1$, напряжение прямого смещения на переходе:
-            \begin{equation*}
+            Равновесная концентрация электронов в базе составляет
+            \[
+                n_{p0} \approx \frac{n_i^2}{N_\text{б}}
+                = \frac{(1{,}5\cdot 10^{10})^2}{10^{18}}
+                = \val{n_p0}{0}\text{ см}^{-3}.
+            \]
+            При $\delta=1$ избыток электронов равен равновесной концентрации
+            дырок. Чтобы база оставалась квазинейтральной, концентрация
+            дырок у границы ОПЗ должна удвоиться.
+            \[
                 \begin{aligned}
-                    U &= \varphi_T \ln\left(1 + \frac{N_\text{б}^2}{n_i^2}\right) \approx 2\varphi_T \ln\left(\frac{N_\text{б}}{n_i}\right) = 2\varphi_{0\text{б}} = \\
-                    &= \directlua{
-                        tex.sprint(include.value_with_mantice(data.phi_T, 3, 0, 0) .. 
-                                   " \\ln\\left(1 + \\frac{(" .. 
-                                   include.value_with_mantice(data.N_b, 3, 0, 0) .. 
-                                   ")^2}{(" .. 
-                                   include.value_with_mantice(data.n_i, 3, 0, 0) .. 
-                                   ")^2}\\right) \\approx " .. 
-                                   include.value_with_mantice(data.U_delta_1, 3, -1, 0))
-                    } \text{ В}
+                    n_p &= n_{p0}+\Delta n \approx N_\text{б},\\
+                    p_p &= p_{p0}+\Delta p = 2p_{p0}\approx 2N_\text{б}.
                 \end{aligned}
-            \end{equation*}
+            \]
+            В идеальном переходе расщепление квазиуровней Ферми
+            у края ОПЗ равно $eU$. Тогда
+            \[
+                n_p p_p=n_i^2\exp\left(\frac{U}{\varphi_T}\right).
+            \]
+            Поскольку $n_{p0}\ll N_\text{б}$, произведение концентраций
+            у границы ОПЗ равно примерно $2N_\text{б}^2$. Выразим напряжение
+            \[
+                \begin{aligned}
+                    U &= \varphi_T\ln\frac{n_p p_p}{n_i^2}
+                    \approx \varphi_T\ln\frac{2N_\text{б}^2}{n_i^2}\\
+                    &\approx \val{phi_T}{4}\ln\frac{2\cdot(10^{18})^2}{(1{,}5\cdot10^{10})^2}
+                    \text{ В}\approx \val{U_delta_1}{4}\text{ В}.
+                \end{aligned}
+            \]
+            Удвоение концентрации дырок даёт дополнительное слагаемое
+            $\varphi_T\ln 2\approx \val{phi_T * math.log(2) * 1000}{1}$ мВ.
+            Если бы мы считали концентрацию дырок постоянной, напряжение
+            оказалось бы заниженным на эту величину.
 
-            \textbf{Физический смысл полученного результата:}
-            \begin{itemize}
-                \item Величина $U$ равна удвоенному встроенному потенциалу базы: $U = 2\varphi_{0\text{б}} = 2 \cdot 0.467\text{ В} \approx 0.933\text{ В}$.
-                \item При этом напряжении избыточная концентрация инжектированных электронов достигает равновесной концентрации дырок ($\Delta n(0) = N_\text{б} = 10^{18}\text{ см}^{-3}$), что является границей применимости теории слабого уровня инжекции ($\delta \le 1$).
-                \item Напряжение $U = 0.933\text{ В} < \varphi_k = 1.052\text{ В}$, что подтверждает корректность барьерного режима перехода.
-            \end{itemize}
-
-            \vspace{0.4em}
-            Ответ: $U \approx \directlua{
-                tex.sprint(include.value_with_mantice(data.U_delta_1, 3, -1, 0))
-            } \text{ В} = 2\varphi_{0\text{б}}$.
+            \medskip
+            \textbf{Ответ.} С учётом роста концентрации дырок прямое
+            напряжение на переходе $U\approx\val{U_delta_1}{4}$ В.
     \end{minipage}\end{minipage}
 \end{figure}
 
@@ -505,12 +447,13 @@
         \hline
         \multicolumn{1}{|C|}{Дано} \\
         \hline
-        $n$-тип базы \\
+        Область $n$-типа, $T=300$ К \\
         $N_D = 10^{18}$ см$^{-3}$ \\
+        $n_i=1{,}5\cdot10^{10}$ см$^{-3}$ \\
         $\tau_p = 10$ нс $= 10^{-8}$ с \\
-        $w = 1$ мкм (модель: $w \gg L_p$) \\
-        $U_1 = +5\varphi_T \approx +0.13$ В \\
-        $U_2 = -5\varphi_T \approx -0.13$ В \\
+        $w = \val{w_um}{0}$ мкм \\
+        $U_1 = +5\varphi_T \approx +0{,}129$ В \\
+        $U_2 = -5\varphi_T \approx -0{,}129$ В \\
         \hline
         \multicolumn{1}{|C|}{Найти} \\
         \hline
@@ -521,25 +464,25 @@
     \end{tabularx}
 
     \vspace{0.8em}
-    Стационарное уравнение диффузии в квазинейтральной $n$-базе ($E \approx 0$):
-    \begin{equation*}
-        \frac{d^2 \Delta p_n(x)}{dx^2} - \frac{\Delta p_n(x)}{L_p^2} = 0
-    \end{equation*}
-    Решение для полубесконечной базы ($\Delta p_n(x \to \infty) = 0$):
-    \begin{equation*}
-        \Delta p_n(x) = \Delta p_n(0) e^{-\frac{x}{L_p}}
-    \end{equation*}
-    Полная концентрация:
-    \begin{equation*}
-        p_n(x) = p_{n0} + \Delta p_n(x)
-    \end{equation*}
-    Условия Шокли при $x = 0$:
-    \begin{equation*}
-        p_n(0) = p_{n0} e^{\frac{U}{\varphi_T}}
-    \end{equation*}
-    \begin{equation*}
-        \Delta p_n(0) = p_{n0}\left(e^{\frac{U}{\varphi_T}} - 1\right)
-    \end{equation*}
+    Координату $x$ отсчитываем от края ОПЗ в глубь нейтральной области до омического контакта при $x=w$.
+
+    \medskip
+    Неосновные носители в области $n$-типа --- дырки. Их избыточная концентрация
+    \[
+        \Delta p_n(x)=p_n(x)-p_{n0}
+    \]
+    при $E\approx 0$ подчиняется стационарному уравнению диффузии
+    \[
+        \frac{d^2\Delta p_n}{dx^2} - \frac{\Delta p_n}{L_p^2}=0.
+    \]
+    На границе ОПЗ выполняется условие Шокли
+    \[
+        p_n(0)=p_{n0}e^{U/\varphi_T}.
+    \]
+    На идеальном омическом контакте концентрация равновесная
+    \[
+        p_n(w)=p_{n0}.
+    \]
     \end{minipage}\hfill\begin{minipage}[t]{0.7\textwidth}
         \vspace{0em}
         \begin{tabularx}{\textwidth}{C|}
@@ -551,63 +494,59 @@
         \vspace{0.4em}
         \hspace{0.025\textwidth}
         \begin{minipage}[t]{0.95\textwidth}
-            Подвижность дырок при $N_D = 10^{18}\text{ см}^{-3}$: $\mu_p = 150\text{ см}^2/(\text{В}\cdot\text{с})$.
-            Диффузионные параметры:
-            \begin{equation*}
+            Для дырок при $10^{16}<N_D<10^{19}$ см$^{-3}$ получаем
+            \[
+                \mu_p=480\left(1-0{,}130\ln\frac{10^{18}}{10^{16}}\right)
+                    \approx \val{mu_p}{2}\,\frac{\text{см}^2}{\text{В}\cdot\text{с}}.
+            \]
+            \[
                 \begin{aligned}
-                    D_p &= \varphi_T \mu_p = \directlua{tex.sprint(include.value_with_mantice(data.D_p, 3, 0, 0))} \text{ см}^2/\text{с} \\
-                    L_p &= \sqrt{D_p \tau_p} = \directlua{tex.sprint(include.value_with_mantice(data.L_p, 3, 0, 0))} \text{ см} \approx \directlua{tex.sprint(include.value_with_mantice(data.L_p_um, 3, 0, 0))}\text{ мкм}
+                    D_p &= \varphi_T\mu_p \approx \val{D_p}{3}\text{ см}^2/\text{с},\\
+                    L_p &= \sqrt{D_p\tau_p}\approx\val{L_p_um}{3}\text{ мкм},\qquad
+                    \frac{w}{L_p}\approx\val{w_um / data.L_p_um}{3},\\
+                    p_{n0} &= \frac{n_i^2}{N_D}=\val{p_n0}{0}\text{ см}^{-3}.
                 \end{aligned}
-            \end{equation*}
-            Равновесная концентрация дырок:
-            $p_{n0} = \frac{n_i^2}{N_D} = \directlua{tex.sprint(include.value_with_mantice(data.p_n0, 3, 0, 0))} \text{ см}^{-3}$.
+            \]
+            При такой толщине слоя учитываем обе границы. Из условия
+            $\Delta p_n(w)=0$ и значения $p_n(0)$ следует
+            \[
+                p_n(x)=p_{n0}\left[1+\left(e^{U/\varphi_T}-1\right)
+                    \frac{\sinh((w-x)/L_p)}{\sinh(w/L_p)}\right],
+                \quad 0\le x\le w.
+            \]
 
-            Итоговая функция распределения концентрации дырок:
-            \begin{equation*}
-                p_n(x) = p_{n0}\left[1 + \left(e^{\frac{U}{\varphi_T}} - 1\right) e^{-\frac{x}{L_p}}\right]
-            \end{equation*}
-            \begin{itemize}
-                \item $U_1 = +5\varphi_T$ (инжекция): $p_n(0) \approx 148.41\,p_{n0} \approx \directlua{tex.sprint(include.value_with_mantice(data.p_0_fwd, 3, 0, 0))}\text{ см}^{-3}$, на расстоянии $x = L_p$: $p_n(L_p) \approx 55.23\,p_{n0} \approx \directlua{tex.sprint(include.value_with_mantice(data.p_Lp_fwd, 3, 0, 0))}\text{ см}^{-3}$;
-                \item $U_2 = -5\varphi_T$ (экстракция): $p_n(0) \approx 0.0067\,p_{n0} \approx \directlua{tex.sprint(include.value_with_mantice(data.p_0_rev, 3, 0, 0))}\text{ см}^{-3} \approx 0$, на расстоянии $x = L_p$: $p_n(L_p) \approx 0.635\,p_{n0} \approx \directlua{tex.sprint(include.value_with_mantice(data.p_Lp_rev, 3, 0, 0))}\text{ см}^{-3}$;
-                \item Предел при $x \to \infty$: $p_n(x) \to p_{n0} = \directlua{tex.sprint(include.value_with_mantice(data.p_n0, 3, 0, 0))}\text{ см}^{-3}$.
-            \end{itemize}
+            \centering
+            \pgfplotsset{xticklabel style={/pgf/number format/use comma}}
+            \begin{tabularx}{\linewidth}{|C|C|C|C|}
+                \hline
+                $U$ & $p_n(0)$ & $p_n(w/2)$ & $p_n(w)$ \\
+                \hline
+                $+5\varphi_T$ & $\val{fwd:evaluate(0)}{2}$ &
+                $\val{fwd:evaluate(data.w_um/2)}{2}$ & $\val{fwd:evaluate(data.w_um)}{2}$ \\
+                $-5\varphi_T$ & $\val{rev:evaluate(0)}{3}$ &
+                $\val{rev:evaluate(data.w_um/2)}{2}$ & $\val{rev:evaluate(data.w_um)}{2}$ \\
+                \hline
+            \end{tabularx}
+            {\small Все концентрации в таблице приведены в см$^{-3}$.\par}
 
-            \vspace{0.1em}
+            \medskip
             \directlua{
-                local x = { 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0 }
-                local func_fwd = handle.minority_dist:new(data.p_n0, 5, data.w_um, data.L_p_um)
-                local y_fwd = func_fwd:get_values(x)
-                local table_fwd = {
-                    "red!70!black",
-                    "*",
-                    "1.3pt",
-                    "$U = +5\\varphi_T$",
-                    x, y_fwd
-                }
-
-                include.pgf_plot_wrap("Распределение дырок при $U = +5\\varphi_T$ (инжекция)", 
-                    "$x$, мкм", "$p_n(x)$, см$^{-3}$", "north east", 0.85, 0.32, table_fwd)
+                include.pgf_plot_wrap("Инжекция при $U=+5\\varphi_T$",
+                    "$x$, мкм", "$p_n(x)$, см$^{-3}$", nil, 0.94, 0.31,
+                    {"red!70!black", "*", "1pt", nil, data.x_um, data.fwd:get_values(data.x_um)})
             }
 
-            \vspace{0.1em}
+            \medskip
             \directlua{
-                local x = { 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0 }
-                local func_rev = handle.minority_dist:new(data.p_n0, -5, data.w_um, data.L_p_um)
-                local y_rev = func_rev:get_values(x)
-                local table_rev = {
-                    "blue!70!black",
-                    "*",
-                    "1.3pt",
-                    "$U = -5\\varphi_T$",
-                    x, y_rev
-                }
-
-                include.pgf_plot_wrap("Распределение дырок при $U = -5\\varphi_T$ (экстракция)", 
-                    "$x$, мкм", "$p_n(x)$, см$^{-3}$", "south east", 0.85, 0.32, table_rev)
+                include.pgf_plot_wrap("Экстракция при $U=-5\\varphi_T$",
+                    "$x$, мкм", "$p_n(x)$, см$^{-3}$", nil, 0.94, 0.31,
+                    {"blue!70!black", "*", "1pt", nil, data.x_um, data.rev:get_values(data.x_um)})
             }
 
-            \vspace{0.1em}
-            Ответ: при $U = +5\varphi_T$ $p_n(x)$ экспоненциально спадает от $3.12 \cdot 10^4\text{ см}^{-3}$ к $p_{n0}$; при $U = -5\varphi_T$ нарастает от $\approx 0$ к $p_{n0} = 2.10 \cdot 10^2\text{ см}^{-3}$.
+            \medskip
+            \raggedright
+            \textbf{Ответ.} К контакту концентрация дырок убывает при $+5\varphi_T$
+            и растёт при $-5\varphi_T$. В обоих случаях $p_n(w)=\val{p_n0}{0}\text{ см}^{-3}$.
     \end{minipage}\end{minipage}
 \end{figure}
 
